@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CalendarCheck, CalendarDays, ChevronDown, History, Search, X } from 'lucide-react'
 import PageHero from '../components/PageHero'
-import { AttendanceRecord, Member } from '../data/memberStore'
-import { getAttendance, getLastUpdated, getMembers } from '../data/api'
+import { getLastUpdated, getPublicAttendanceSummary, searchPublicAttendance } from '../data/api'
+import type { PublicAttendanceSearch, PublicAttendanceSummary } from '../data/api'
 import { currentYearDateBounds } from '../data/dateBounds'
 import { useRefreshOnFocus } from '../data/refresh'
 import memberMaleGif from '../assets/member-male.gif'
@@ -28,8 +28,8 @@ export default function Attendance() {
   const currentYear = currentYearDateBounds().min.slice(0, 4)
   const [selectedYear, setSelectedYear] = useState(currentYear)
   const yearBounds = { min: `${selectedYear}-01-01`, max: `${selectedYear}-12-31` }
-  const [members, setMembers] = useState<Member[]>([])
-  const [records, setRecords] = useState<AttendanceRecord[]>([])
+  const [summary, setSummary] = useState<PublicAttendanceSummary>({ activeMembers: 0, meetingsThisMonth: 0, meetingsThisYear: 0, yearlyPercentage: 0, months: {} })
+  const [searchResults, setSearchResults] = useState<PublicAttendanceSearch['results']>([])
   const [lastUpdatedValue, setLastUpdatedValue] = useState<string | null>(null)
   const [memberSearch, setMemberSearch] = useState('')
   const [fromDate, setFromDate] = useState('')
@@ -38,62 +38,48 @@ export default function Attendance() {
   const [searchNotice, setSearchNotice] = useState('')
 
   useRefreshOnFocus(() => {
-    void Promise.all([getMembers(selectedYear === currentYear ? undefined : { archiveYear: selectedYear }), getAttendance({ year: selectedYear }), getLastUpdated()])
-      .then(([savedMembers, savedRecords, updated]) => {
-        setMembers(savedMembers)
-        setRecords(savedRecords)
+    void Promise.all([getPublicAttendanceSummary(selectedYear), getLastUpdated()])
+      .then(([attendanceSummary, updated]) => {
+        setSummary(attendanceSummary)
         setLastUpdatedValue(updated.value)
       })
-      .catch(() => { setMembers([]); setRecords([]) })
+      .catch(() => setSummary({ activeMembers: 0, meetingsThisMonth: 0, meetingsThisYear: 0, yearlyPercentage: 0, months: {} }))
   }, [currentYear, selectedYear])
 
   const year = selectedYear
   const currentMonthIndex = selectedYear === currentYear ? new Date().getMonth() : 11
-  const month = `${year}-${String(Math.min(new Date().getMonth() + 1, 12)).padStart(2, '0')}`
-  const monthRecords = records.filter(record => record.date.startsWith(month))
-  const yearRecords = records.filter(record => record.date.startsWith(year))
-  const percentage = (items: AttendanceRecord[]) => items.length ? Math.round(items.filter(item => item.present).length / items.length * 100) : 0
-  const activeMemberIds = new Set(members.map(member => member.id))
   const monthlyAttendance = monthLabels.slice(0, currentMonthIndex + 1).map((label, index) => {
     const monthValue = `${year}-${String(index + 1).padStart(2, '0')}`
-    const monthItems = records.filter(record => activeMemberIds.has(record.memberId) && record.date.startsWith(monthValue))
-    return { label, percentage: percentage(monthItems) }
+    return { label, percentage: summary.months[monthValue] || 0 }
   })
   const stats: Array<[string, string, string]> = [
-    [selectedYear === currentYear ? 'Active members' : 'Archived members', String(members.length), activeMembersArt],
-    ['Meetings this month', String(new Set(monthRecords.map(record => record.date)).size), calendarMonthArt],
-    ['Meetings this year', String(new Set(yearRecords.map(record => record.date)).size), calendarYearArt],
-    ['Yearly attendance', `${percentage(yearRecords)}%`, yearlyChartArt],
+    [selectedYear === currentYear ? 'Active members' : 'Archived members', String(summary.activeMembers), activeMembersArt],
+    ['Meetings this month', String(summary.meetingsThisMonth), calendarMonthArt],
+    ['Meetings this year', String(summary.meetingsThisYear), calendarYearArt],
+    ['Yearly attendance', `${summary.yearlyPercentage}%`, yearlyChartArt],
     ['Attendance updated', lastUpdatedValue ? formatDateTime(lastUpdatedValue) : 'Not updated yet', timeUpdatedArt],
   ]
 
   const searchedMembers = useMemo(() => {
     const search = memberSearch.trim().toLocaleLowerCase()
     if (!search || !fromDate) return []
-    return members.filter(member => member.name.trim().toLocaleLowerCase() === search).map(member => {
-      const isMemberRecord = (record: AttendanceRecord) => record.memberId === member.id || (!record.memberId && record.name === member.name)
-      const matchingRecords = records.filter(record => {
-        return isMemberRecord(record) && (toDate ? record.date >= fromDate && record.date <= toDate : record.date === fromDate)
-      }).sort((a, b) => b.date.localeCompare(a.date))
-      const yearlyRecords = records.filter(record => isMemberRecord(record) && record.date.startsWith(year))
-      const present = yearlyRecords.filter(record => record.present).length
-      return { member, matchingRecords, present, absent: yearlyRecords.length - present, percentage: percentage(yearlyRecords) }
-    })
-  }, [fromDate, memberSearch, members, records, toDate, year])
+    return searchResults.filter(({ member }) => member.name.trim().toLocaleLowerCase() === search).map(({ member, records, present, total }) => ({ member, matchingRecords: records, present, absent: total - present, percentage: total ? Math.round(present / total * 100) : 0 }))
+  }, [fromDate, memberSearch, searchResults])
 
-  const runSearch = () => {
+  const runSearch = async () => {
     if (!memberSearch.trim() || !fromDate) {
       setHasSearched(false)
       setSearchNotice('Please enter the full member name and From date to view attendance records.')
       return
     }
     setSearchNotice('')
-    setHasSearched(true)
+    try { const response = await searchPublicAttendance(year, memberSearch.trim(), fromDate, toDate || undefined); setSearchResults(response.results); setHasSearched(true) }
+    catch { setSearchResults([]); setHasSearched(false); setSearchNotice('Attendance search is unavailable. Please try again.') }
   }
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    runSearch()
+    void runSearch()
   }
 
   const resetSearch = () => {
@@ -226,7 +212,7 @@ export default function Attendance() {
           {searchNotice && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">{searchNotice}</p>}
 
           {hasSearched && <div className="mt-7 grid gap-5 lg:grid-cols-2">
-            {searchedMembers.length === 0 ? <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-900 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_8px_20px_rgba(5,150,105,.08)]">No matching member found. Enter the member&apos;s full name exactly as it appears in the saved YDM member list.</p> : searchedMembers.map(({ member, matchingRecords, present, absent, percentage: annualPercentage }) => <article key={member.id} className="attendance-search-card attendance-member-card overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+            {searchedMembers.length === 0 ? <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-semibold text-emerald-900 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_8px_20px_rgba(5,150,105,.08)]">No matching member found. Enter the member&apos;s full name exactly as it appears in the saved YDM member list.</p> : searchedMembers.map(({ member, matchingRecords, present, absent, percentage: annualPercentage }) => <article key={member.name} className="attendance-search-card attendance-member-card overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
               <div className="attendance-member-banner -m-5 mb-5 grid h-40 place-items-center sm:-m-6 sm:mb-6 sm:h-48">{member.photo ? <img src={member.photo} alt={`${member.name} profile`} className="h-full w-full object-cover" /> : <span>{memberInitials(member.name)}</span>}</div>
               <div>
                 <p className="text-center text-xs font-bold uppercase tracking-[.18em] text-emerald-700">{member.role || 'YDM member'}</p>
@@ -244,7 +230,7 @@ export default function Attendance() {
               </div>
               <div className="attendance-search-summary mt-5 flex flex-wrap justify-center gap-4 text-xs font-bold"><span className="text-emerald-700">Present: {present}</span><span className="text-rose-600">Absent: {absent}</span></div>
               <div className="mt-5 border-t border-slate-200 pt-4"><p className="mb-3 text-xs font-bold uppercase tracking-[.14em] text-slate-500">Attendance history</p>
-                {matchingRecords.length === 0 ? <div className="no-record-3d-panel"><img src={memberGender(member.gender) === 'female' ? noRecordFemale : noRecordMale} alt={`${memberGender(member.gender) === 'female' ? 'Female' : 'Male'} member has no attendance record`} /><div><p className="text-sm font-black text-white">No attendance record found</p><p className="mt-1 text-xs leading-5 text-white/65">There is no saved attendance for the selected date range.</p></div></div> : <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">{matchingRecords.map(record => <div key={record.id} className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold ${record.present ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}><span>{formatDate(record.date)}</span><span>{record.present ? 'Present' : 'Absent'}</span></div>)}</div>}
+                {matchingRecords.length === 0 ? <div className="no-record-3d-panel"><img src={memberGender(member.gender) === 'female' ? noRecordFemale : noRecordMale} alt={`${memberGender(member.gender) === 'female' ? 'Female' : 'Male'} member has no attendance record`} /><div><p className="text-sm font-black text-white">No attendance record found</p><p className="mt-1 text-xs leading-5 text-white/65">There is no saved attendance for the selected date range.</p></div></div> : <div className="grid max-h-56 gap-2 overflow-y-auto pr-1">{matchingRecords.map(record => <div key={record.date} className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold ${record.present ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}><span>{formatDate(record.date)}</span><span>{record.present ? 'Present' : 'Absent'}</span></div>)}</div>}
               </div>
             </article>)}
           </div>}

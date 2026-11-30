@@ -177,6 +177,35 @@ test('rejects oversized member metadata and malformed annual program archives', 
   expect(validAnnualProgram({ ...valid, rows: [{ ...valid.rows[0], programName: 'x'.repeat(201) }] })).toBe(false)
 })
 
+test('public attendance returns aggregates instead of member-level records', async () => {
+  const originalFetch = neonConfig.fetchFunction
+  const previousDatabaseUrl = process.env.DATABASE_URL
+  process.env.DATABASE_URL = 'postgresql://test:test@database.example.test/test'
+  neonConfig.fetchFunction = async (_url, init) => {
+    const { query } = JSON.parse(String(init?.body))
+    let fields: Array<{ name: string; dataTypeID: number }> = []
+    let rows: string[][] = []
+    if (query.startsWith('INSERT INTO api_rate_limits')) { fields = [{ name: 'count', dataTypeID: 23 }]; rows = [['1']] }
+    if (query.startsWith('SELECT COUNT(*)::int AS count FROM members')) { fields = [{ name: 'count', dataTypeID: 23 }]; rows = [['2']] }
+    if (query.startsWith('SELECT COUNT(DISTINCT date)::int AS year')) { fields = [{ name: 'year', dataTypeID: 23 }, { name: 'month', dataTypeID: 23 }]; rows = [['3', '1']] }
+    if (query.startsWith('SELECT LEFT(attendance.date, 7)')) { fields = [{ name: 'month', dataTypeID: 25 }, { name: 'total', dataTypeID: 23 }, { name: 'present', dataTypeID: 23 }]; rows = [['2026-11', '4', '3']] }
+    return new Response(JSON.stringify({ fields, rows }))
+  }
+  try {
+    const call = request('GET')
+    ;(call.req as any).query = { year: '2026' }
+    await attendance(call.req, call.res)
+    expect(call.result.status).toBe(200)
+    expect(call.result.body).toEqual({ activeMembers: 2, meetingsThisMonth: 1, meetingsThisYear: 3, yearlyPercentage: 75, months: { '2026-11': 75 } })
+    expect(JSON.stringify(call.result.body)).not.toContain('memberId')
+    expect(JSON.stringify(call.result.body)).not.toContain('name')
+  } finally {
+    neonConfig.fetchFunction = originalFetch
+    if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL
+    else process.env.DATABASE_URL = previousDatabaseUrl
+  }
+})
+
 test('accepts only declared raster image formats with matching binary signatures', () => {
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL9WQAAAABJRU5ErkJggg=='
   expect(parseImageData(png)).not.toBeNull()

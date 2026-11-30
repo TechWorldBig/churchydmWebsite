@@ -1,11 +1,11 @@
 import { isSensitiveRequest, isInstructionOverride, SENSITIVE_REPLY, OUT_OF_SCOPE_REPLY } from '../../shared/assistantPolicy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, Send, X } from 'lucide-react'
-import { askChurchAssistant, getAttendance, getMembers, getProgramPoints } from '../data/api'
+import { askChurchAssistant, getMembers, getProgramPoints, searchPublicAttendance } from '../data/api'
 import type { AssistantTurn } from '../data/api'
 import { getBibleReply, isBibleRequest } from '../data/bibleApi'
 import type { BibleLanguage } from '../data/bibleApi'
-import type { AttendanceRecord, Member } from '../data/memberStore'
+import type { Member } from '../data/memberStore'
 import dove3d from '../assets/dove-3d.png'
 import ydmLogo from '../assets/jsc-ydm-logo-web.png'
 import downloadableYdmLogo from '../assets/jsc-ydm-logo.png'
@@ -321,7 +321,7 @@ function formatAttendanceDate(value: string, language: BibleLanguage): string {
 async function buildAttendanceReply(input: string, conversationName: string, language: BibleLanguage): Promise<string> {
   const copy = assistantCopy[language]
   try {
-    const [members, records] = await Promise.all([getMembers(), getAttendance()])
+    const members = await getMembers()
     const member = findMemberFromQuestion(members, input, conversationName)
 
     if (member === 'multiple') {
@@ -332,21 +332,21 @@ async function buildAttendanceReply(input: string, conversationName: string, lan
       return copy.attendanceMissing
     }
 
-    const memberRecords = records
-      .filter((record: AttendanceRecord) => record.memberId === member.id || (!record.memberId && normalizeName(record.name) === normalizeName(member.name)))
-      .sort((a: AttendanceRecord, b: AttendanceRecord) => b.date.localeCompare(a.date))
+    const year = new Date().getFullYear().toString()
+    const attendance = await searchPublicAttendance(year, member.name, `${year}-01-01`, `${year}-12-31`)
+    const result = attendance.results.find(item => normalizeName(item.member.name) === normalizeName(member.name))
+    const memberRecords = result?.records || []
 
     if (memberRecords.length === 0) {
       return copy.attendanceEmpty(member.name)
     }
 
-    const present = memberRecords.filter((record: AttendanceRecord) => record.present).length
+    const present = memberRecords.filter(record => record.present).length
     const percentage = Math.round((present / memberRecords.length) * 100)
     const latest = memberRecords[0]
 
     const status = latest.present ? copy.present : copy.absent
-    const note = latest.note ? `\n${copy.note}: ${latest.note}` : ''
-    const summary = copy.attendanceSummary(member.name, present, memberRecords.length, percentage, formatAttendanceDate(latest.date, language), status, note)
+    const summary = copy.attendanceSummary(member.name, present, memberRecords.length, percentage, formatAttendanceDate(latest.date, language), status, '')
     return `${summary}\n${copy.attendanceJoke(member.name, percentage)}`
   } catch {
     return copy.attendanceUnavailable

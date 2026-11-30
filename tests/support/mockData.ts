@@ -118,7 +118,27 @@ export async function installApiMocks(
   await page.route(/\/api\/attendance(?:\?.*)?$/, async (route) => {
     const method = route.request().method()
     const body = route.request().postDataJSON() as Partial<MockAttendance> | { id?: string } | null
-    if (method === 'GET') return fulfillJson(route, state.attendance)
+    if (method === 'GET') {
+      const url = new URL(route.request().url())
+      if (url.searchParams.get('public') !== '1') return fulfillJson(route, state.attendance)
+      const name = url.searchParams.get('name')?.trim().toLocaleLowerCase()
+      const from = url.searchParams.get('from') || ''
+      const to = url.searchParams.get('to') || from
+      if (name) {
+        const members = state.members.filter(member => member.name.trim().toLocaleLowerCase() === name)
+        return fulfillJson(route, { results: members.map(member => {
+          const yearly = state.attendance.filter(record => record.memberId === member.id)
+          return { member: { name: member.name, role: member.role, gender: member.gender, photo: member.photo }, records: yearly.filter(record => record.date >= from && record.date <= to).map(({ date, present }) => ({ date, present })), present: yearly.filter(record => record.present).length, total: yearly.length }
+        }) })
+      }
+      const months: Record<string, number> = {}
+      for (const month of new Set(state.attendance.map(record => record.date.slice(0, 7)))) {
+        const records = state.attendance.filter(record => record.date.startsWith(month))
+        months[month] = Math.round(records.filter(record => record.present).length / records.length * 100)
+      }
+      const present = state.attendance.filter(record => record.present).length
+      return fulfillJson(route, { activeMembers: state.members.length, meetingsThisMonth: 2, meetingsThisYear: 2, yearlyPercentage: Math.round(present / state.attendance.length * 100), months })
+    }
     if (method === 'POST') state.attendance.unshift(body as MockAttendance)
     if (method === 'PUT') state.attendance = state.attendance.map((item) => item.id === body?.id ? body as MockAttendance : item)
     if (method === 'DELETE') state.attendance = state.attendance.filter((item) => item.id !== body?.id)

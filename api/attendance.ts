@@ -4,7 +4,9 @@ import { ensureSchema, getSql, sendError } from './_lib/db.js'
 import { writeAuditLog } from './_lib/audit.js'
 
 const indiaYear = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date())
+const indiaMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(new Date())
 const validYear = (value: unknown) => typeof value === 'string' && /^\d{4}$/u.test(value)
+const validDate = (value: unknown, year: string) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && value.startsWith(`${year}-`) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 const isCurrentYearDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && value.slice(0, 4) === indiaYear()
 const isPublicAttendanceYear = (year: string) => year === indiaYear() || year === String(Number(indiaYear()) - 1)
 
@@ -26,6 +28,38 @@ export default async function handler(req: any, res: any) {
       // Visitors can review the immediately completed year; deeper history is
       // kept in the protected admin archive.
       if ((allYears || !isPublicAttendanceYear(requestedYear)) && !isAdministrator) return res.status(401).json({ error: 'Please sign in as an administrator.' })
+      if (!isAdministrator || query.public === '1') {
+        const name = typeof query.name === 'string' ? query.name.trim() : ''
+        if (name) {
+          if (await endpointRateLimited(req, res, 'attendance-search', 30, 60)) return
+          const from = query.from
+          const to = query.to || from
+          if (name.length > 120 || !validDate(from, requestedYear) || !validDate(to, requestedYear) || from > to) return res.status(400).json({ error: 'Enter a valid member name and date range.' })
+          const members = await sql`SELECT id, name, role, gender, photo FROM members WHERE active_year=${requestedYear} AND LOWER(TRIM(name))=${name.toLocaleLowerCase('en-US')} ORDER BY created_at DESC`
+          const results = await Promise.all(members.map(async member => {
+            const [records, totals] = await Promise.all([
+              sql`SELECT date, present FROM attendance WHERE member_id=${member.id} AND date >= ${from} AND date <= ${to} ORDER BY date DESC`,
+              sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE present)::int AS present FROM attendance WHERE member_id=${member.id} AND date >= ${`${requestedYear}-01-01`} AND date <= ${`${requestedYear}-12-31`}`,
+            ])
+            return { member: { name: member.name, role: member.role, gender: member.gender, photo: member.photo }, records, present: totals[0]?.present || 0, total: totals[0]?.total || 0 }
+          }))
+          return res.status(200).json({ results })
+        }
+        const [memberCount, meetings, months] = await Promise.all([
+          sql`SELECT COUNT(*)::int AS count FROM members WHERE active_year=${requestedYear}`,
+          sql`SELECT COUNT(DISTINCT date)::int AS year, COUNT(DISTINCT date) FILTER (WHERE LEFT(date, 7)=${requestedYear === indiaYear() ? indiaMonth() : `${requestedYear}-12`})::int AS month FROM attendance WHERE date >= ${`${requestedYear}-01-01`} AND date <= ${`${requestedYear}-12-31`}`,
+          sql`SELECT LEFT(attendance.date, 7) AS month, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE attendance.present)::int AS present FROM attendance INNER JOIN members ON members.id=attendance.member_id WHERE members.active_year=${requestedYear} AND attendance.date >= ${`${requestedYear}-01-01`} AND attendance.date <= ${`${requestedYear}-12-31`} GROUP BY LEFT(attendance.date, 7) ORDER BY month`,
+        ])
+        const total = months.reduce((sum, row) => sum + Number(row.total), 0)
+        const present = months.reduce((sum, row) => sum + Number(row.present), 0)
+        return res.status(200).json({
+          activeMembers: memberCount[0]?.count || 0,
+          meetingsThisMonth: meetings[0]?.month || 0,
+          meetingsThisYear: meetings[0]?.year || 0,
+          yearlyPercentage: total ? Math.round(present / total * 100) : 0,
+          months: Object.fromEntries(months.map(row => [row.month, row.total ? Math.round(Number(row.present) / Number(row.total) * 100) : 0])),
+        })
+      }
       const rows = allYears
         ? await sql`SELECT attendance.id, attendance.member_id AS "memberId", COALESCE(members.name, attendance.name) AS name, attendance.date, attendance.present, attendance.note FROM attendance LEFT JOIN members ON members.id=attendance.member_id ORDER BY attendance.date DESC, attendance.created_at DESC`
         : isAdministrator
