@@ -5,11 +5,11 @@ export default function Offering() {
   const downloadQrOnly = () => {
     const image = new Image()
     image.onload = () => {
-      const cropSize = Math.min(image.naturalWidth - 160, 560)
+      const cropSize = Math.min(image.naturalWidth * 0.55, image.naturalHeight * 0.35)
       const canvas = document.createElement('canvas')
       canvas.width = cropSize
       canvas.height = cropSize
-      canvas.getContext('2d')?.drawImage(image, (image.naturalWidth - cropSize) / 2, 290, cropSize, cropSize, 0, 0, cropSize, cropSize)
+      canvas.getContext('2d')?.drawImage(image, (image.naturalWidth - cropSize) / 2, image.naturalHeight * 0.42, cropSize, cropSize, 0, 0, cropSize, cropSize)
       const link = document.createElement('a')
       link.download = 'jsc-ydm-offering-qr.png'
       link.href = canvas.toDataURL('image/png')
