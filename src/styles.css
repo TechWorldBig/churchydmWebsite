@@ -458,7 +458,7 @@ main > section + section .soft-card.overflow-hidden.p-0 > div.h-52 img { height:
   .home-cta a.dark-btn { width: 100%; }
   .site-header .group { gap: .65rem; }
   .site-header .group > span:first-child { height: 2.75rem; width: 2.75rem; border-radius: .9rem; }
-  .site-header .group > span:last-child > span:first-child { font-size: .85rem; letter-spacing: .06em; }
+  .site-header .group > span:last-child > span:first-child { font-size: clamp(.68rem, 3.4vw, .85rem); letter-spacing: .04em; }
   .verse-ticker { height: 1.75rem; }
   .verse-ticker-track span { padding: .25rem 2rem .25rem 1rem; font-size: .7rem; }
   .page-hero { padding-top: calc(var(--mobile-header-height) + 1.5rem); padding-bottom: 2rem; }

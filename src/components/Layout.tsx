@@ -52,13 +52,13 @@ export default function Layout({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#071f19]/88 text-white backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:h-14 sm:px-5 lg:px-8">
-          <Link to="/" className="group flex items-center gap-3" onClick={() => setOpen(false)}>
+          <Link to="/" className="group flex min-w-0 flex-1 items-center gap-3" onClick={() => setOpen(false)}>
             <span className="grid h-9 w-9 shrink-0 place-items-center transition group-hover:rotate-3 sm:h-10 sm:w-10">
               <img src={ydmLogo} width="320" height="320" alt="" aria-hidden="true" className="h-full w-full object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" />
             </span>
-            <span className="leading-tight">
-              <span className="block text-sm font-black tracking-[0.08em] sm:text-base">Jehovah Salvation Church</span>
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55 sm:block">Youth Divine Movement</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block whitespace-nowrap text-[clamp(0.68rem,3.4vw,0.85rem)] font-black tracking-[0.04em] sm:text-base sm:tracking-[0.08em]">Jehovah Salvation Church</span>
+              <span className="block whitespace-nowrap text-[8px] font-semibold uppercase tracking-[0.12em] text-white/55 sm:text-[10px] sm:tracking-[0.2em]">Youth Divine Movement</span>
             </span>
           </Link>
 
@@ -75,7 +75,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <button className="menu-toggle rounded-xl p-2 lg:hidden" aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen((v) => !v)}>
+          <button className="menu-toggle shrink-0 rounded-xl p-2 lg:hidden" aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen((v) => !v)}>
             {open ? <X /> : <Menu />}
           </button>
         </div>
