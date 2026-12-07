@@ -1,6 +1,7 @@
 import { authorizeMutation, endpointRateLimited, getSessionExpiry } from './_lib/security.js'
 import { ensureSchema, getSql, sendError } from './_lib/db.js'
 import { writeAuditLog } from './_lib/audit.js'
+import { adminProgramPointDto, publicProgramPointDto } from './_lib/dto.js'
 
 const validDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 const indiaYear = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date())
@@ -11,12 +12,14 @@ const allowedPrograms = new Set(['Bible Reference', 'Bible Quiz', 'Song Survey']
 export default async function handler(req: any, res: any) {
   res.setHeader?.('Cache-Control', 'no-store, no-cache, must-revalidate')
   try {
-    await ensureSchema()
-    const sql = getSql()
     if (req.method === 'GET') {
       if (await endpointRateLimited(req, res, 'program-points')) return
       const query = req.query || {}
-      if (!query.name) { if (!await getSessionExpiry(req)) return res.status(401).json({ error: 'Please sign in as an administrator.' }); const year = queryText(query.year) || indiaYear(); const allYears = query.allYears === '1'; if (!allYears && !/^\d{4}$/u.test(year)) return res.status(400).json({ error: 'Invalid program points year.' }); const rows = allYears ? await sql`SELECT DISTINCT ON (member_id, program, date) id, member_id AS "memberId", name, program, seniority, date, questions_answered AS "questionsAnswered" FROM program_points ORDER BY member_id, program, date, created_at ASC, id ASC` : await sql`SELECT DISTINCT ON (member_id, program, date) id, member_id AS "memberId", name, program, seniority, date, questions_answered AS "questionsAnswered" FROM program_points WHERE date >= ${`${year}-01-01`} AND date <= ${`${year}-12-31`} ORDER BY member_id, program, date, created_at ASC, id ASC`; return res.status(200).json(rows) }
+      const isPublicSearch = Boolean(query.name)
+      if (!isPublicSearch && !await getSessionExpiry(req)) return res.status(401).json({ error: 'Please sign in as an administrator.' })
+      await ensureSchema()
+      const sql = getSql()
+      if (!isPublicSearch) { const year = queryText(query.year) || indiaYear(); const allYears = query.allYears === '1'; if (!allYears && !/^\d{4}$/u.test(year)) return res.status(400).json({ error: 'Invalid program points year.' }); const rows = allYears ? await sql`SELECT DISTINCT ON (member_id, program, date) id, member_id AS "memberId", name, program, seniority, date, questions_answered AS "questionsAnswered" FROM program_points ORDER BY member_id, program, date, created_at ASC, id ASC` : await sql`SELECT DISTINCT ON (member_id, program, date) id, member_id AS "memberId", name, program, seniority, date, questions_answered AS "questionsAnswered" FROM program_points WHERE date >= ${`${year}-01-01`} AND date <= ${`${year}-12-31`} ORDER BY member_id, program, date, created_at ASC, id ASC`; return res.status(200).json(rows.map(adminProgramPointDto)) }
       const name = queryText(query.name)
       const selectedProgram = queryText(query.program)
       const from = queryText(query.from)
@@ -24,9 +27,12 @@ export default async function handler(req: any, res: any) {
       if (!name || name.length > 100 || !from || (selectedProgram && !allowedPrograms.has(selectedProgram)) || !currentYearDate(from) || (to && !currentYearDate(to)) || (from && to && to < from)) return res.status(400).json({ error: 'Invalid program points search range.' })
       const throughDate = to || from
       const rows = await sql`SELECT DISTINCT ON (member_id, program, date) id, member_id AS "memberId", name, program, seniority, date, questions_answered AS "questionsAnswered" FROM program_points WHERE LOWER(TRIM(name)) = LOWER(TRIM(${name})) AND (${selectedProgram} = '' OR TRIM(program) = TRIM(${selectedProgram})) AND (${from} = '' OR date >= ${from}) AND date <= ${throughDate} ORDER BY member_id, program, date, created_at DESC`
-      return res.status(200).json(rows)
+      return res.status(200).json(rows.map(publicProgramPointDto))
     }
-    if (!['POST', 'PUT', 'DELETE'].includes(req.method) || !await authorizeMutation(req, res)) return
+    if (!['POST', 'PUT', 'DELETE'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' })
+    if (!await authorizeMutation(req, res)) return
+    await ensureSchema()
+    const sql = getSql()
     const body = req.body || {}
     if (req.method === 'DELETE') {
       if (typeof body.id !== 'string' || !body.id.trim() || body.id.length > 100) return res.status(400).json({ error: 'A program point id is required.' })

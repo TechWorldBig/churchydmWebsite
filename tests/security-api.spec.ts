@@ -8,9 +8,12 @@ import visitors, { isAutomatedVisitor, validVisitorDate } from '../api/visitors'
 import members from '../api/members'
 import attendance from '../api/attendance'
 import gallery from '../api/gallery'
+import programPoints from '../api/program-points'
+import weeklyPrograms from '../api/weekly-programs'
 import { validAnnualProgram } from '../api/year-archive'
 import { clientIp, endpointRateLimited, hashClientIp, isJsonContentType, sameOriginMutation, sameSecret, sessionCookie, sessionToken } from '../api/_lib/security'
 import { parseImageData, readMutation } from '../api/_lib/validation'
+import { adminGalleryPhotoDto, adminMemberDto, publicGalleryPhotoDto, publicMemberDto, publicProgramPointDto, publicWeeklyProgramDto } from '../api/_lib/dto'
 
 function request(method = 'POST', body: unknown = {}) {
   const result = { status: 200, body: null as any, headers: {} as Record<string, string> }
@@ -26,7 +29,7 @@ function request(method = 'POST', body: unknown = {}) {
   }
 }
 
-for (const [name, handler] of [['members', members], ['attendance', attendance], ['gallery', gallery]] as const) {
+for (const [name, handler] of [['members', members], ['attendance', attendance], ['gallery', gallery], ['program points', programPoints], ['weekly programs', weeklyPrograms]] as const) {
   for (const method of ['POST', 'PUT', 'DELETE']) {
     test(`${name} ${method} rejects unauthenticated writes before accessing the database`, async () => {
       const call = request(method, { id: 'test-id' })
@@ -40,6 +43,19 @@ for (const [name, handler] of [['members', members], ['attendance', attendance],
     call.req.headers.origin = 'https://attacker.test'
     await handler(call.req, call.res)
     expect(call.result.status).toBe(403)
+  })
+}
+
+for (const [name, handler, query] of [
+  ['member history', members, { allYears: '1' }],
+  ['program point history', programPoints, {}],
+  ['weekly program archive', weeklyPrograms, { includeArchived: '1' }],
+] as const) {
+  test(`${name} rejects unauthenticated reads before accessing the database`, async () => {
+    const call = request('GET')
+    ;(call.req as any).query = query
+    await handler(call.req, call.res)
+    expect(call.result.status).toBe(401)
   })
 }
 
@@ -89,6 +105,26 @@ test('unauthenticated session check reveals no credentials', async () => {
   const session = request('GET')
   await auth(session.req, session.res)
   expect(session.result.body).toEqual({ authenticated: false, expiresAt: null, retryAfter: 0 })
+})
+
+test('response DTOs expose only the fields needed by each client', () => {
+  const row = { id: '1', memberId: 'member-1', name: 'Friend', role: 'Member', gender: 'Male', seniority: 'Junior', photo: 'photo', email: 'private@example.test', phone: 'secret', address: 'private', dateOfBirth: '2000-01-01', focus: 'private', photoName: 'private.jpg', activeYear: '2026', program: 'Bible Quiz', date: '2026-01-01', questionsAnswered: 4, serialNo: 1, programName: 'Quiz', memberName: 'Friend', archivedAt: '2026-02-01', passwordHash: 'never-return' }
+  for (const dto of [publicMemberDto(row), publicProgramPointDto(row), publicWeeklyProgramDto(row), publicGalleryPhotoDto(row)]) {
+    expect(dto.id).toMatch(/^[a-f0-9]{16}$/u)
+    expect(dto.id).not.toBe(row.id)
+    expect(dto).not.toHaveProperty('memberId')
+    expect(dto).not.toHaveProperty('email')
+    expect(dto).not.toHaveProperty('phone')
+    expect(dto).not.toHaveProperty('address')
+    expect(dto).not.toHaveProperty('passwordHash')
+  }
+  expect(publicMemberDto(row)).toEqual({ id: expect.any(String), name: 'Friend', role: 'Member', gender: 'Male', seniority: 'Junior', photo: 'photo' })
+  expect(publicProgramPointDto(row)).toEqual({ id: expect.any(String), program: 'Bible Quiz', seniority: 'Junior', date: '2026-01-01', questionsAnswered: 4 })
+  expect(publicWeeklyProgramDto(row)).toEqual({ id: expect.any(String), date: '2026-01-01', serialNo: 1, programName: 'Quiz', memberName: 'Friend' })
+  expect(publicGalleryPhotoDto(row)).toEqual({ id: expect.any(String), photo: 'photo', date: '2026-01-01', description: undefined })
+  expect(adminMemberDto(row).id).toBe(row.id)
+  expect(adminGalleryPhotoDto(row).id).toBe(row.id)
+  expect(adminMemberDto(row)).not.toHaveProperty('passwordHash')
 })
 
 test('rejects cross-origin login and malformed JSON', async () => {

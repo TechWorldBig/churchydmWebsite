@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { Menu, X, Instagram, Youtube } from 'lucide-react'
+import { Camera, Menu, Play, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import ChurchAssistant from './ChurchAssistant'
@@ -119,7 +119,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="footer-connect">
             <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-[#e3bc62]">Connect</h3>
-            <div className="flex items-center gap-3 text-white/60" aria-label="Instagram and YouTube channels coming soon"><Instagram aria-hidden="true" size={18} /><Youtube aria-hidden="true" size={18} /><span className="text-xs">Channels coming soon</span></div>
+            <div className="flex items-center gap-3 text-white/60" aria-label="Instagram and YouTube channels coming soon"><Camera aria-hidden="true" size={18} /><Play aria-hidden="true" size={18} /><span className="text-xs">Channels coming soon</span></div>
           </div>
         </div>
         <div className="border-t border-white/10 px-5 py-2 text-center text-xs text-white/65">© {new Date().getFullYear()} JSC Youth Divine Movement. Faith • Fellowship • Service.</div>

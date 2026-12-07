@@ -2,6 +2,7 @@ import { authorizeMutation, endpointRateLimited, getSessionExpiry } from './_lib
 import { readMutation } from './_lib/validation.js'
 import { ensureMemberGenderColumn, ensureSchema, getSql, sendError } from './_lib/db.js'
 import { writeAuditLog } from './_lib/audit.js'
+import { adminMemberDto, publicMemberDto } from './_lib/dto.js'
 
 const indiaYear = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date())
 const validYear = (value: unknown) => typeof value === 'string' && /^\d{4}$/u.test(value)
@@ -34,9 +35,6 @@ export default async function handler(req: any, res: any) {
     if (req.method !== 'GET' && !await authorizeMutation(req, res)) return
     const body = req.method === 'GET' ? null : readMutation(req, res, 'members')
     if (req.method !== 'GET' && !body) return
-    if (req.method === 'GET') await ensureMemberGenderColumn()
-    else await ensureSchema()
-    const sql = getSql()
     const generatedPhotoName = body?.photoName || (body?.photo ? `${String(body.name || 'member').trim().replace(/[^a-z0-9]+/gi, '_')}_${new Date().toISOString().slice(0, 10)}.${String(body.photo).match(/^data:image\/([a-z0-9+.-]+)/i)?.[1] || 'jpg'}` : '')
     if (req.method === 'GET') {
       if (await endpointRateLimited(req, res, 'members')) return
@@ -45,16 +43,21 @@ export default async function handler(req: any, res: any) {
       const allYears = query.allYears === '1'
       const currentYear = indiaYear()
       if (archiveYear && !validYear(archiveYear)) return res.status(400).json({ error: 'Invalid archive year.' })
-      if (!await getSessionExpiry(req)) {
-        if (allYears || (archiveYear && !isPublicAttendanceYear(archiveYear, currentYear))) return res.status(401).json({ error: 'Please sign in as an administrator.' })
-        const rows = await sql`SELECT id, name, role, gender, photo FROM members WHERE active_year=${archiveYear || currentYear} ORDER BY created_at DESC`
-        return res.status(200).json(rows)
+      const isAdministrator = Boolean(await getSessionExpiry(req))
+      if (!isAdministrator && (allYears || (archiveYear && !isPublicAttendanceYear(archiveYear, currentYear)))) return res.status(401).json({ error: 'Please sign in as an administrator.' })
+      await ensureMemberGenderColumn()
+      const sql = getSql()
+      if (!isAdministrator) {
+        const rows = await sql`SELECT id, name, role, gender, seniority, photo FROM members WHERE active_year=${archiveYear || currentYear} ORDER BY created_at DESC`
+        return res.status(200).json(rows.map(publicMemberDto))
       }
       const rows = allYears
         ? await sql`SELECT id, name, role, email, phone, address, gender, seniority, date_of_birth AS "dateOfBirth", focus, photo, photo_name AS "photoName", active_year AS "activeYear" FROM members ORDER BY active_year DESC, created_at DESC`
         : await sql`SELECT id, name, role, email, phone, address, gender, seniority, date_of_birth AS "dateOfBirth", focus, photo, photo_name AS "photoName", active_year AS "activeYear" FROM members WHERE active_year=${archiveYear || currentYear} ORDER BY created_at DESC`
-      return res.status(200).json(rows)
+      return res.status(200).json(rows.map(adminMemberDto))
     }
+    await ensureSchema()
+    const sql = getSql()
     if (req.method === 'POST') {
       await sql`INSERT INTO members (id, name, role, email, phone, address, gender, seniority, date_of_birth, focus, photo, photo_name, active_year) VALUES (${body.id}, ${body.name}, ${body.role || 'YDM Member'}, ${body.email || ''}, ${body.phone || ''}, ${body.address || ''}, ${body.gender || ''}, ${body.seniority || ''}, ${body.dateOfBirth || ''}, ${body.focus || ''}, ${body.photo || ''}, ${generatedPhotoName}, ${indiaYear()})`
       await writeAuditLog(req, { action: 'create', entity: 'member', entityId: body.id, summary: body.name })

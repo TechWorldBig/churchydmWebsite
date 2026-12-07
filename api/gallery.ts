@@ -4,6 +4,7 @@ import { ensureSchema, getSql, sendError } from './_lib/db.js'
 import { writeAuditLog } from './_lib/audit.js'
 import { del, put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
+import { adminGalleryPhotoDto, publicGalleryPhotoDto } from './_lib/dto.js'
 
 const blobUrl = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//iu
 const extensions = { png: 'png', jpeg: 'jpg', webp: 'webp', gif: 'gif' } as const
@@ -52,8 +53,9 @@ export default async function handler(req: any, res: any) {
       if (await endpointRateLimited(req, res, 'gallery')) return
       const rows = await sql`SELECT id, photo, date, description FROM gallery_photos ORDER BY date DESC, created_at DESC`
       const hasLegacyPhotos = rows.some(row => Boolean(parseImageData(row.photo)))
-      const photos = hasLegacyPhotos && await getSessionExpiry(req) ? await migrateLegacyPhotos(rows, sql) : rows
-      return res.status(200).json(photos)
+      const isAdministrator = Boolean(await getSessionExpiry(req))
+      const photos = hasLegacyPhotos && isAdministrator ? await migrateLegacyPhotos(rows, sql) : rows
+      return res.status(200).json(photos.map(isAdministrator ? adminGalleryPhotoDto : publicGalleryPhotoDto))
     }
     if (req.method === 'POST') {
       if (!parseImageData(body.photo)) return res.status(400).json({ error: 'Choose a new gallery image.' })

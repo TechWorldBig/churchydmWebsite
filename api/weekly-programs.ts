@@ -1,6 +1,7 @@
 import { authorizeMutation, endpointRateLimited, getSessionExpiry } from './_lib/security.js'
 import { ensureSchema, getSql, sendError } from './_lib/db.js'
 import { writeAuditLog } from './_lib/audit.js'
+import { adminWeeklyProgramDto, publicWeeklyProgramDto } from './_lib/dto.js'
 
 const validDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(Date.parse(value))
 const currentYearDate = (value: unknown) => validDate(value) && (value as string).slice(0, 4) === String(new Date().getFullYear())
@@ -14,20 +15,22 @@ const indiaDate = () => {
 export default async function handler(req: any, res: any) {
   res.setHeader?.('Cache-Control', 'no-store, no-cache, must-revalidate')
   try {
-    await ensureSchema()
-    const sql = getSql()
     if (req.method === 'GET') {
       if (await endpointRateLimited(req, res, 'weekly-programs')) return
-      const today = indiaDate()
-      await sql`UPDATE weekly_programs SET archived_at=COALESCE(archived_at, NOW()) WHERE date < ${today}`
       const includeArchived = req.query?.includeArchived === '1'
       if (includeArchived && !await getSessionExpiry(req)) return res.status(401).json({ error: 'Please sign in as an administrator.' })
+      await ensureSchema()
+      const sql = getSql()
+      const today = indiaDate()
+      if (includeArchived) await sql`UPDATE weekly_programs SET archived_at=COALESCE(archived_at, NOW()) WHERE date < ${today}`
       const rows = includeArchived
         ? await sql`SELECT id, date, serial_no AS "serialNo", program_name AS "programName", member_id AS "memberId", member_name AS "memberName", archived_at AS "archivedAt" FROM weekly_programs ORDER BY date DESC, serial_no ASC`
         : await sql`SELECT id, date, serial_no AS "serialNo", program_name AS "programName", member_id AS "memberId", member_name AS "memberName" FROM weekly_programs WHERE date >= ${today} AND archived_at IS NULL ORDER BY date ASC, serial_no ASC`
-      return res.status(200).json(rows)
+      return res.status(200).json(rows.map(includeArchived ? adminWeeklyProgramDto : publicWeeklyProgramDto))
     }
     if (!await authorizeMutation(req, res)) return
+    await ensureSchema()
+    const sql = getSql()
     const body = req.body || {}
     if (req.method === 'DELETE') {
       if (!validText(body.id, 100)) return res.status(400).json({ error: 'Invalid weekly program id.' })

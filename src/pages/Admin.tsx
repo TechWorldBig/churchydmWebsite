@@ -52,13 +52,17 @@ export default function Admin({ section = 'management' }: { section?: 'managemen
   const [query, setQuery] = useState(''); const [loading, setLoading] = useState(false)
   const photoInputRef = useRef<HTMLInputElement>(null)
 
+  const clearPrivateState = () => {
+    setIsAuthed(false); setExpiresAt(0); setMembers([]); setRecords([]); setMember(emptyMember); setEditingId(null); setMemberId(''); setNote(''); setQuery('')
+    if (photoInputRef.current) photoInputRef.current.value = ''
+  }
   const loadData = () => {
     setLoading(true)
     return Promise.all([getMembers(), getAttendance()]).then(([savedMembers, savedRecords]) => { setMembers(uniqueMembers(savedMembers)); setRecords(uniqueRecords(savedRecords)) }).catch(() => { setMemberMessage('Could not connect to the database. Check Vercel DATABASE_URL.'); setAttendanceMessage('Could not connect to the database. Check Vercel DATABASE_URL.') }).finally(() => setLoading(false))
   }
   useEffect(() => {
     void getAdminSession().then(session => { setIsAuthed(session.authenticated); setExpiresAt(session.expiresAt || 0); if (session.retryAfter) setLockUntil(Date.now() + session.retryAfter * 1000) }).catch(() => setIsAuthed(false)).finally(() => setCheckingSession(false))
-    const expire = () => { setIsAuthed(false); setLoginMessage('Your session expired. Please sign in again.') }
+    const expire = () => { clearPrivateState(); setLoginMessage('Your session expired. Please sign in again.') }
     window.addEventListener('ydm-session-expired', expire)
     return () => window.removeEventListener('ydm-session-expired', expire)
   }, [])
@@ -66,8 +70,8 @@ export default function Admin({ section = 'management' }: { section?: 'managemen
   useEffect(() => {
     if (!isAuthed) return
     const remaining = expiresAt - Date.now()
-    if (remaining <= 0) { setIsAuthed(false); return }
-    const timer = window.setTimeout(() => { setIsAuthed(false) }, remaining)
+    if (remaining <= 0) { clearPrivateState(); return }
+    const timer = window.setTimeout(clearPrivateState, remaining)
     return () => window.clearTimeout(timer)
   }, [isAuthed, expiresAt])
   useEffect(() => {
@@ -119,7 +123,7 @@ export default function Admin({ section = 'management' }: { section?: 'managemen
     finally { setSigningIn(false) }
   }
   const handleLogout = async () => {
-    try { await clearAdminSession(); setIsAuthed(false) }
+    try { await clearAdminSession(); clearPrivateState() }
     catch { setMemberMessage('Could not sign out. Please try again.') }
   }
   if (checkingSession) return <section className="px-4 pb-20 pt-32"><p role="status" className="text-center">Checking your session...</p></section>

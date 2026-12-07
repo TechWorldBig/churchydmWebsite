@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { blaVitePlugin } from 'bla-agents/bundler'
 
-import assistantHandler from './api/assistant'
+import assistantHandler from './api/assistant.ts'
 const databaseApiPaths = new Set(['/api/members', '/api/attendance', '/api/gallery', '/api/updated', '/api/auth', '/api/year-archive'])
 
 function blockLocalDatabaseApi(): Plugin {
