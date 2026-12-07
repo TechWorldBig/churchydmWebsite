@@ -57,7 +57,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <img src={ydmLogo} width="320" height="320" alt="" aria-hidden="true" className="h-full w-full object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" />
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-black tracking-[0.08em] sm:text-base">JSC YDM</span>
+              <span className="block text-sm font-black tracking-[0.08em] sm:text-base">Jehovah Salvation Church</span>
               <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55 sm:block">Youth Divine Movement</span>
             </span>
           </Link>
