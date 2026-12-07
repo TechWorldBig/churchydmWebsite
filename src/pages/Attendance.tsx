@@ -38,7 +38,7 @@ export default function Attendance() {
   const [searchNotice, setSearchNotice] = useState('')
 
   useRefreshOnFocus(() => {
-    void Promise.all([getPublicAttendanceSummary(selectedYear), getLastUpdated()])
+    void Promise.all([getPublicAttendanceSummary(selectedYear), getLastUpdated(selectedYear)])
       .then(([attendanceSummary, updated]) => {
         setSummary(attendanceSummary)
         setLastUpdatedValue(updated.value)

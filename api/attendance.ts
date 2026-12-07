@@ -10,13 +10,33 @@ const validDate = (value: unknown, year: string) => typeof value === 'string' &&
 const isCurrentYearDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && value.slice(0, 4) === indiaYear()
 const isPublicAttendanceYear = (year: string) => year === indiaYear() || year === String(Number(indiaYear()) - 1)
 
+type ArchivedMember = { id: string; name: string; role?: string; gender?: string; photo?: string }
+type ArchivedAttendance = { memberId: string; date: string; present: boolean }
+
+export const archivedAttendanceSummary = (year: string, members: ArchivedMember[], attendance: ArchivedAttendance[]) => {
+  const meetingDates = new Set(attendance.map(record => record.date))
+  const months: Record<string, number> = {}
+  for (let month = 1; month <= 12; month += 1) {
+    const key = `${year}-${String(month).padStart(2, '0')}`
+    const records = attendance.filter(record => record.date.startsWith(key))
+    if (records.length) months[key] = Math.round(records.filter(record => record.present).length / records.length * 100)
+  }
+  return {
+    activeMembers: members.length,
+    meetingsThisMonth: [...meetingDates].filter(date => date.startsWith(`${year}-12`)).length,
+    meetingsThisYear: meetingDates.size,
+    yearlyPercentage: attendance.length ? Math.round(attendance.filter(record => record.present).length / attendance.length * 100) : 0,
+    months,
+  }
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader?.('Cache-Control', 'no-store, no-cache, must-revalidate')
   try {
     if (req.method !== 'GET' && !await authorizeMutation(req, res)) return
     const body = req.method === 'GET' ? null : readMutation(req, res, 'attendance')
     if (req.method !== 'GET' && !body) return
-    if (req.method !== 'GET') await ensureSchema()
+    await ensureSchema()
     const sql = getSql()
     if (req.method === 'GET') {
       if (await endpointRateLimited(req, res, 'attendance')) return
@@ -29,6 +49,30 @@ export default async function handler(req: any, res: any) {
       // kept in the protected admin archive.
       if ((allYears || !isPublicAttendanceYear(requestedYear)) && !isAdministrator) return res.status(401).json({ error: 'Please sign in as an administrator.' })
       if (!isAdministrator || query.public === '1') {
+        if (requestedYear !== indiaYear()) {
+          const archived = await sql`SELECT payload, archived_at AS "archivedAt" FROM yeararchive WHERE year=${requestedYear} LIMIT 1`
+          const payload = archived[0]?.payload || {}
+          const members = Array.isArray(payload.members) ? payload.members as ArchivedMember[] : []
+          const attendance = Array.isArray(payload.attendance) ? payload.attendance as ArchivedAttendance[] : []
+          const name = typeof query.name === 'string' ? query.name.trim() : ''
+          if (name) {
+            if (await endpointRateLimited(req, res, 'attendance-search', 30, 60)) return
+            const from = query.from
+            const to = query.to || from
+            if (name.length > 120 || !validDate(from, requestedYear) || !validDate(to, requestedYear) || from > to) return res.status(400).json({ error: 'Enter a valid member name and date range.' })
+            const matchingMembers = members.filter(member => member.name.trim().toLocaleLowerCase('en-US') === name.toLocaleLowerCase('en-US'))
+            return res.status(200).json({ results: matchingMembers.map(member => {
+              const annualRecords = attendance.filter(record => record.memberId === member.id)
+              return {
+                member: { name: member.name, role: member.role || '', gender: member.gender || '', photo: member.photo || '' },
+                records: annualRecords.filter(record => record.date >= from && record.date <= to).map(record => ({ date: record.date, present: record.present })),
+                present: annualRecords.filter(record => record.present).length,
+                total: annualRecords.length,
+              }
+            }) })
+          }
+          return res.status(200).json(archivedAttendanceSummary(requestedYear, members, attendance))
+        }
         const name = typeof query.name === 'string' ? query.name.trim() : ''
         if (name) {
           if (await endpointRateLimited(req, res, 'attendance-search', 30, 60)) return

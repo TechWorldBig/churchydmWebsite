@@ -205,13 +205,16 @@ export async function ensureSchema() {
         }
         continue
       }
-      const [members, attendance, points, weekly] = await Promise.all([
+      const [members, attendance, points, weekly, attendanceUpdated] = await Promise.all([
         sql`SELECT id,name,role,email,phone,address,gender,seniority,date_of_birth AS "dateOfBirth",focus,photo,photo_name AS "photoName",active_year AS "activeYear" FROM members WHERE active_year=${year}`,
         sql`SELECT id,member_id AS "memberId",name,date,present,note FROM attendance WHERE LEFT(date,4)=${year}`,
         sql`SELECT id,member_id AS "memberId",name,program,seniority,date,questions_answered AS "questionsAnswered",score FROM program_points WHERE LEFT(date,4)=${year}`,
         sql`SELECT id,date,serial_no AS "serialNo",program_name AS "programName",member_id AS "memberId",member_name AS "memberName",archived_at AS "archivedAt" FROM weekly_programs WHERE LEFT(date,4)=${year}`,
+        sql`SELECT value FROM system_metadata WHERE key='attendance_last_updated'`,
       ])
-      const payload = JSON.stringify({ year, members, attendance, points, weekly, certificates: { source: 'attendance-and-program-points' }, cakeCover: { year } })
+      const lastUpdated = attendanceUpdated[0]?.value
+      const attendanceLastUpdated = typeof lastUpdated === 'string' && lastUpdated.startsWith(year) ? lastUpdated : null
+      const payload = JSON.stringify({ year, members, attendance, points, weekly, attendanceLastUpdated, certificates: { source: 'attendance-and-program-points' }, cakeCover: { year } })
       await sql`INSERT INTO yeararchive (year,payload) VALUES (${year},${payload}::jsonb)`
       await sql`DELETE FROM attendance WHERE LEFT(date,4)=${year}`
       await sql`DELETE FROM program_points WHERE LEFT(date,4)=${year}`

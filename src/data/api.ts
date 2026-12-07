@@ -48,7 +48,7 @@ export const getProgramPoints = (filters?: { name?: string; program?: string; fr
 export const saveProgramPoint = (point: ProgramPoint) => request<{ ok: boolean; id?: string; created?: boolean }>('/api/program-points', { method: 'POST', body: JSON.stringify(point) })
 export const updateProgramPoint = (point: ProgramPoint) => request<{ ok: boolean; id?: string; created?: boolean }>('/api/program-points', { method: 'PUT', body: JSON.stringify(point) })
 export const deleteProgramPoint = (id: string) => request<{ ok: boolean }>('/api/program-points', { method: 'DELETE', body: JSON.stringify({ id }) })
-export const getLastUpdated = () => request<{ value: string | null; version: string }>('/api/updated')
+export const getLastUpdated = (year?: string) => request<{ value: string | null; version: string }>(`/api/updated${year ? `?year=${encodeURIComponent(year)}` : ''}`)
 export const getVisitorTotal = () => request<{ total: number }>('/api/visitors')
 export const recordVisitor = () => request<{ ok: boolean; ignored?: boolean }>('/api/visitors', { method: 'POST', body: '{}' })
 export const getVisitorStats = (date?: string) => request<{ date: string; hours: Array<{ hour: number; count: number; devices: Record<string, number> }>; devices: Array<{ device: string; count: number }>; locations: VisitorLocation[]; dailyNew: number; dailyReturning: number; dailyTraffic: number; total: number }>(`/api/visitors${date ? `?date=${encodeURIComponent(date)}` : ''}`)
