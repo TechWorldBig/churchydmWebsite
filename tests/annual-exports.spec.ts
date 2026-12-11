@@ -61,6 +61,6 @@ test('annual document screens produce printable PDF and PPT downloads', async ({
   await page.goto('/admin/annual-speeches')
   await expect(page.getByRole('heading', { name: 'Welcome speech & vote of thanks' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Download Year welcome speech PDF' })).toBeVisible()
-  await expectDownload(page, 'Download Year welcome speech PDF', '.pdf', 1)
-  await expectDownload(page, 'Download Vote of thanks PDF', '.pdf', 1)
+  await expectDownload(page, 'Download Year welcome speech PDF', '.pdf', 2)
+  await expectDownload(page, 'Download Vote of thanks PDF', '.pdf', 2)
 })
