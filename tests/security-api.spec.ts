@@ -9,7 +9,7 @@ import members from '../api/members'
 import attendance from '../api/attendance'
 import gallery from '../api/gallery'
 import programPoints from '../api/program-points'
-import weeklyPrograms from '../api/weekly-programs'
+import weeklyPrograms, { currentIndiaYearDate, validWeeklyProgramDate } from '../api/weekly-programs'
 import { validAnnualProgram } from '../api/year-archive'
 import { clientIp, endpointRateLimited, hashClientIp, isJsonContentType, sameOriginMutation, sameSecret, sessionCookie, sessionToken } from '../api/_lib/security'
 import { parseImageData, readMutation } from '../api/_lib/validation'
@@ -157,6 +157,14 @@ test('visitor analytics identifies impossible dates and ignores recognized autom
   expect(bot.result.status).toBe(200)
   expect(bot.result.body).toEqual({ ok: true, ignored: true })
   expect(bot.result.headers['Set-Cookie']).toBeUndefined()
+})
+
+test('weekly programs reject impossible dates and use the India ministry year', () => {
+  const indiaYear = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date())
+  expect(validWeeklyProgramDate(`${indiaYear}-02-30`)).toBe(false)
+  expect(validWeeklyProgramDate(`${indiaYear}-12-31`)).toBe(true)
+  expect(currentIndiaYearDate(`${indiaYear}-12-31`)).toBe(true)
+  expect(currentIndiaYearDate(`${Number(indiaYear) - 1}-12-31`)).toBe(false)
 })
 
 test('shared endpoint limiter returns retry guidance after the route limit', async () => {
