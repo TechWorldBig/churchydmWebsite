@@ -1,8 +1,7 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { lazy, Suspense, type ReactNode, useEffect, useState } from 'react'
 import { Camera, Menu, Play, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import ChurchAssistant from './ChurchAssistant'
 import { getLastUpdated } from '../data/api'
 import ydmLogo from '../assets/jsc-ydm-logo-web.png'
 
@@ -15,6 +14,7 @@ const links = [
   ['Offering', '/offering'],
   ['About', '/about'],
 ] as const
+const ChurchAssistant = lazy(() => import('./ChurchAssistant'))
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -124,7 +124,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
         <div className="border-t border-white/10 px-5 py-2 text-center text-xs text-white/65">© {new Date().getFullYear()} JSC Youth Divine Movement. Faith • Fellowship • Service.</div>
       </footer>
-      <ChurchAssistant />
+      <Suspense fallback={null}><ChurchAssistant /></Suspense>
     </div>
   )
 }

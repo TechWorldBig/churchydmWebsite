@@ -4,8 +4,15 @@ import { useEffect } from 'react'
 export const useRefreshOnFocus = (load: () => void, dependencies: readonly unknown[] = []) => {
   useEffect(() => {
     let active = true
-    const refresh = () => { if (active && document.visibilityState === 'visible') load() }
-    load()
+    let lastRefresh = 0
+    const refresh = () => {
+      const now = Date.now()
+      if (active && document.visibilityState === 'visible' && now - lastRefresh > 2_000) {
+        lastRefresh = now
+        load()
+      }
+    }
+    refresh()
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => {

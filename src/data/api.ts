@@ -30,14 +30,33 @@ export type AssistantTurn = {
 export type PublicAttendanceSummary = { activeMembers: number; meetingsThisMonth: number; meetingsThisYear: number; yearlyPercentage: number; months: Record<string, number> }
 export type PublicAttendanceSearch = { results: Array<{ member: Pick<Member, 'name' | 'role' | 'gender' | 'photo'>; records: Array<Pick<AttendanceRecord, 'date' | 'present'>>; present: number; total: number }> }
 
+const GET_CACHE_MS = 15_000
+const responseCache = new Map<string, { expiresAt: number; value: unknown }>()
+const pendingRequests = new Map<string, Promise<unknown>>()
+
 const request = async <T>(url: string, options?: RequestInit): Promise<T> => {
-  const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options })
-  if (response.status === 401) window.dispatchEvent(new Event('ydm-session-expired'))
-  if (!response.ok) {
-    const payload = await response.clone().json().catch(() => null) as { error?: unknown } | null
-    throw new Error(typeof payload?.error === 'string' && payload.error ? payload.error : `Request failed: ${response.status}`)
+  const method = options?.method?.toUpperCase() || 'GET'
+  if (method === 'GET') {
+    const cached = responseCache.get(url)
+    if (cached && cached.expiresAt > Date.now()) return cached.value as T
+    const pending = pendingRequests.get(url)
+    if (pending) return pending as Promise<T>
+  } else responseCache.clear()
+
+  const execute = async () => {
+    const response = await fetch(url, { cache: method === 'GET' ? 'default' : 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options })
+    if (response.status === 401) window.dispatchEvent(new Event('ydm-session-expired'))
+    if (!response.ok) {
+      const payload = await response.clone().json().catch(() => null) as { error?: unknown } | null
+      throw new Error(typeof payload?.error === 'string' && payload.error ? payload.error : `Request failed: ${response.status}`)
+    }
+    const value = await response.json() as T
+    if (method === 'GET') responseCache.set(url, { expiresAt: Date.now() + GET_CACHE_MS, value })
+    return value
   }
-  return response.json()
+  const promise = execute()
+  if (method === 'GET') pendingRequests.set(url, promise)
+  try { return await promise } finally { if (method === 'GET') pendingRequests.delete(url) }
 }
 
 export const getMembers = (filters?: { archiveYear?: string; allYears?: boolean }) => { const params = new URLSearchParams(); if (filters?.archiveYear) params.set('archiveYear', filters.archiveYear); if (filters?.allYears) params.set('allYears', '1'); return request<Member[]>(`/api/members${params.toString() ? `?${params}` : ''}`) }
