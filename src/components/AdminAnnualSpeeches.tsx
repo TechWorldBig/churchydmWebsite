@@ -88,6 +88,9 @@ function createModernSpeech(kind: SpeechKind, language: Language, year: string, 
   const programs = joinNames(snapshot.programs, language === 'en' ? 'Bible learning and youth activities' : 'வேதாகமக் கற்றல் மற்றும் இளைஞர் நிகழ்ச்சிகள்')
   const weekly = joinNames(snapshot.weeklyPrograms, language === 'en' ? 'our weekly worship and fellowship gatherings' : 'வாராந்திர ஆராதனை மற்றும் ஐக்கியக் கூடுகைகள்')
   const events = joinNames(snapshot.eventHighlights, language === 'en' ? 'our ministry gatherings and fellowship moments' : 'ஊழியக் கூடுகைகள் மற்றும் ஐக்கிய நிகழ்வுகள்')
+  const leaderCount = snapshot.leaders.length
+  const activityCount = snapshot.programs.length + snapshot.weeklyPrograms.length
+  const eventCount = snapshot.eventHighlights.length
 
   if (language === 'ta') {
     if (kind === 'welcome') return `கர்த்தருடைய பரிசுத்த நாமத்தில் உங்கள் அனைவருக்கும் அன்பான வரவேற்பு!
@@ -98,9 +101,9 @@ function createModernSpeech(kind: SpeechKind, language: Language, year: string, 
 
 இந்த நாள் ஒரு நிகழ்ச்சியின் தொடக்கம் மட்டுமல்ல; தேவன் கடந்த ஆண்டு முழுவதும் நம்மை வழிநடத்திய கிருபையை நினைவுகூரும் தருணம். ${snapshot.meetingCount} கூடுகைகளில் ${snapshot.presentCount} வருகைகள் பதிவாகி, ${snapshot.participantCount} பேர் ஊழியச் செயல்பாடுகளில் பங்கேற்றுள்ளனர். ஒவ்வொரு எண்ணிற்குப் பின்னாலும் ஒரு ஜெபம், ஒரு சாட்சி, ஒரு வளர்ச்சி இருக்கிறது.
 
-எங்கள் சபைப் போதகரின் ஜெப ஆதரவு, சபைக் குழுவினரின் ஊக்கம், ${leaders} ஆகியோரின் அர்ப்பணிப்பு வழிநடத்தல்—இவை அனைத்தும் இளைஞர்கள் கிறிஸ்துவில் வேரூன்றி, தங்கள் வரங்களை அறிந்து, ஒன்றுபட்டு சேவை செய்ய உதவியுள்ளன.
+எங்கள் சபைப் போதகரின் ஜெப ஆதரவு, சபைக் குழுவினரின் ஊக்கம், ${leaderCount || 'பல'} YDM தலைவர்கள் மற்றும் ஒருங்கிணைப்பாளர்களின் அர்ப்பணிப்பு வழிநடத்தல்—இவை அனைத்தும் இளைஞர்கள் கிறிஸ்துவில் வேரூன்றி, தங்கள் வரங்களை அறிந்து, ஒன்றுபட்டு சேவை செய்ய உதவியுள்ளன. பெயர்களின் பட்டியலைவிட, அவர்கள் உருவாக்கிய விசுவாசம், ஒற்றுமை, சேவை மனமே இந்த நாளின் உண்மையான சாட்சி.
 
-${programs} வழியாக ${snapshot.answerCount} பதில்கள் அளிக்கப்பட்டன. ${weekly} மற்றும் ${events} போன்ற அனுபவங்கள் வேதாகம அறிவை மட்டுமல்ல, நட்பு, பொறுப்பு, தைரியம், சேவை மனம் ஆகியவற்றையும் வளர்த்தன.
+இந்த ஆண்டில் நடைபெற்ற ${activityCount || 'பல'} வேதாகமக் கற்றல், ஜெபம், ஆராதனை மற்றும் திறன் வளர்ப்பு நிகழ்ச்சிகள் வழியாக ${snapshot.answerCount} பதில்கள் அளிக்கப்பட்டன. மேலும் ${eventCount || 'பல'} சிறப்பு ஐக்கிய அனுபவங்கள், இளைஞர்கள் வேதாகமத்தை அறிந்துகொள்வதோடு மட்டுமல்லாமல், நட்பு, பொறுப்பு, தைரியம், ஒற்றுமை, சேவை மனம் ஆகியவற்றில் வளர உதவின.
 
 அன்பான இளைஞர்களே, இந்த மேடை உங்களுக்கானது. உங்கள் குரலும், உங்கள் திறமையும், உங்கள் சாட்சியும் தேவனுடைய ராஜ்யத்தில் மதிப்புடையவை. இன்று நீங்கள் பார்க்க வரவில்லை; கிறிஸ்துவின் அன்பை அனுபவித்து, பகிர்ந்து, புதிய அர்ப்பணிப்புடன் முன்னேற வந்திருக்கிறீர்கள்.
 
@@ -131,9 +134,9 @@ On behalf of Jehovah Salvation Church and the Youth Divine Movement, it is our j
 
 Today is more than the opening of a programme. It is a moment to recognise the grace that carried us through the year. Across ${snapshot.meetingCount} meeting days, we recorded ${snapshot.presentCount} attendances and saw ${snapshot.participantCount} people take part in ministry activities. Behind every number is a prayer, a story, and a step of growth.
 
-We are grateful for the prayerful covering of our Pastor, the encouragement of the Church Committee, and the committed leadership of ${leaders}. Their steady guidance has helped our young people grow roots in Scripture, discover their gifts, and learn to serve as one family in Christ.
+We are grateful for the prayerful covering of our Pastor, the encouragement of the Church Committee, and the committed guidance of ${leaderCount || 'many'} YDM leaders and coordinators. More important than a list of names is the fruit of their service: young people rooted in Scripture, confident in their gifts, and learning to serve as one family in Christ.
 
-Through ${programs}, our young people completed ${snapshot.answerCount} answers. Experiences such as ${weekly} and ${events} have shaped more than knowledge; they have built courage, friendship, responsibility, and a heart for service.
+Across ${activityCount || 'many'} Bible-learning, prayer, worship, and talent-building activities, our young people completed ${snapshot.answerCount} answers. Along with ${eventCount || 'several'} special fellowship experiences, these moments shaped more than knowledge; they built courage, friendship, responsibility, unity, and a heart for service.
 
 To every young person: this gathering belongs to you. Your voice, your gift, and your testimony matter in God’s kingdom. You are not here only to watch a programme; you are here to encounter Christ, encourage one another, and step forward with renewed purpose.
 
