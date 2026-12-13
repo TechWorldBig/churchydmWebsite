@@ -4,6 +4,7 @@ import { getAttendance, getMembers, getProgramPoints } from '../data/api'
 import { getCertificateAwards, type CertificateAward } from '../data/certificates'
 import { downloadHtmlPdf } from '../data/pdf'
 import type { AttendanceRecord, Member, ProgramPoint } from '../data/memberStore'
+import churchEmblem from '../assets/jsc-kollemcode-emblem.webp'
 import ydmLogo from '../assets/jsc-ydm-logo-certificate.png'
 import certificateArtwork from '../assets/admin-certificate-3d.jpg'
 import leadershipArtwork from '../assets/admin-leadership-service.jpg'
@@ -16,7 +17,9 @@ const certificateCss = `
 .ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background:#fffdf7;color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px #fffdf7,inset 0 0 0 13px #c4a04d}
 .ydm-certificate::before,.ydm-certificate::after{content:none!important;display:none!important}
 .ydm-cert-top{position:relative;padding:5.4cqw 10cqw 0}
-.ydm-cert-logo{position:absolute;right:5.6cqw;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
+.ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
+.ydm-cert-emblem{left:5.6cqw}
+.ydm-cert-logo{right:5.6cqw}
 .ydm-cert-ministry{margin:0;color:#087f5b;font:700 1.35cqw Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase}
 .ydm-cert-praise{margin:2.4cqw 0 0;font-size:2.9cqw;font-weight:700;letter-spacing:.04em}
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
@@ -46,7 +49,7 @@ const certificateCss = `
 
 export function certificateMarkup(award: CertificateAward) {
   const themeClass = award.kind === 'appreciation' ? ' ydm-certificate--leadership' : ''
-  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"><p class="ydm-cert-ministry">Jehovah Salvation Church · Youth Divine Movement</p><p class="ydm-cert-praise">Praise the Lord</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p></header><div class="ydm-cert-main"><div class="ydm-cert-rule" aria-hidden="true">✦</div><p class="ydm-cert-kicker">JSC YDM Kollemcode</p><h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p><p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p></div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><span class="ydm-cert-year">${escapeHtml(award.year)}</span><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
+  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"><p class="ydm-cert-ministry">Jehovah Salvation Church · Youth Divine Movement</p><p class="ydm-cert-praise">Praise the Lord</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p></header><div class="ydm-cert-main"><div class="ydm-cert-rule" aria-hidden="true">✦</div><p class="ydm-cert-kicker">JSC YDM Kollemcode</p><h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p><p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p></div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><span class="ydm-cert-year">${escapeHtml(award.year)}</span><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
 }
 
 export function certificateDocument(award: CertificateAward) {
