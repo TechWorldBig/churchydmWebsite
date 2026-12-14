@@ -16,6 +16,7 @@ const certificateOrnament = `<svg class="ydm-cert-ornament" viewBox="0 0 800 112
 
 const certificateCss = `
 .ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background-color:#fff;background-image:radial-gradient(ellipse 72% 115% at 111% 50%,transparent 54%,#007d67 55%,#007d67 64%,transparent 65%),radial-gradient(ellipse 74% 118% at 114% 50%,transparent 60%,#0b6e5d 61%,#0b6e5d 65%,transparent 66%),linear-gradient(105deg,transparent 0 79%,#b88625 80%,#efd57e 91%,#a8751b 100%),linear-gradient(135deg,#fff 0%,#f8fafc 58%,#fff 100%);color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,255,255,.92),inset 0 0 0 13px #c4a04d}
+.ydm-certificate{background-image:none}
 .ydm-certificate::before,.ydm-certificate::after{content:none!important;display:none!important}
 .ydm-cert-top{position:relative;padding:5.4cqw 10cqw 0}
 .ydm-certificate:not(.ydm-certificate--leadership){text-align:left}
