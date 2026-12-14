@@ -38,7 +38,7 @@ const certificateCss = `
 .ydm-cert-name{max-width:85%;margin:1.1cqw auto .55cqw;padding-bottom:.4cqw;border-bottom:1px solid #c4a04d;color:#087f5b;font-size:4cqw;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 .ydm-cert-reason{max-width:78%;margin:0 auto;color:#223c32;font-size:1.8cqw;line-height:1.45}
 .ydm-cert-detail{display:inline-block;margin:1.25cqw 0 0;padding:.55cqw 1.5cqw;border:1px solid #c4a04d;border-radius:99px;color:#755614;font:700 1.25cqw Arial,sans-serif;letter-spacing:.05em}
-.ydm-cert-stars{margin:.5cqw 0 0;color:#b88625;font:700 1.8cqw Arial,sans-serif;letter-spacing:.18em}
+.ydm-cert-stars{order:9;margin:.5cqw 0 0;color:#b88625;font:700 1.8cqw Arial,sans-serif;letter-spacing:.18em}
 .ydm-cert-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:5cqw;padding:0 7cqw 4.8cqw}
 .ydm-cert-signature{width:24%;padding-top:.7cqw;border-top:1px solid #071f19;color:#071f19;font:700 1.35cqw Arial,sans-serif;text-align:left}
 .ydm-cert-signature:last-child{text-align:right}
