@@ -81,7 +81,7 @@ test('supports mocked admin member and attendance writes without production data
 })
 
 test('shows a live countdown while admin sign-in is locked', async ({ page }) => {
-  await page.route('**/api/auth/login', route => route.fulfill({
+  await page.route('**/api/auth', route => route.fulfill({
     status: 429,
     contentType: 'application/json',
     headers: { 'Retry-After': '3' },

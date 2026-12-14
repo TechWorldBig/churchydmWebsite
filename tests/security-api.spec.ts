@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs'
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import auth from '../api/auth'
-import login from '../api/auth/login'
 import visitors, { isAutomatedVisitor, validVisitorDate } from '../api/visitors'
 import members from '../api/members'
 import attendance from '../api/attendance'
@@ -130,10 +129,10 @@ test('response DTOs expose only the fields needed by each client', () => {
 test('rejects cross-origin login and malformed JSON', async () => {
   const crossOrigin = request()
   crossOrigin.req.headers.origin = 'https://attacker.test'
-  await login(crossOrigin.req, crossOrigin.res)
+  await auth(crossOrigin.req, crossOrigin.res)
   expect(crossOrigin.result.status).toBe(403)
   const malformed = request('POST', '{broken')
-  await login(malformed.req, malformed.res)
+  await auth(malformed.req, malformed.res)
   expect(malformed.result.status).toBe(400)
 })
 
@@ -190,7 +189,7 @@ test('admin sign-in stays disabled without configured bootstrap credentials', as
   delete process.env.ADMIN_PASSWORD
   try {
     const call = request('POST', { username: 'admin', password: 'anything' })
-    await login(call.req, call.res)
+    await auth(call.req, call.res)
     expect(call.result.status).toBe(503)
     expect(call.result.headers['Set-Cookie']).toBeUndefined()
   } finally { if (previous !== undefined) process.env.ADMIN_PASSWORD = previous }
@@ -316,10 +315,10 @@ test('login uses a bcrypt password_hash in Neon, rate limits attempts, and creat
   }
   try {
     const invalid = request('POST', { username: 'test-admin', password: 'incorrect-password' })
-    await login(invalid.req, invalid.res)
+    await auth(invalid.req, invalid.res)
     expect(invalid.result.status).toBe(401)
     const signIn = request('POST', { username: 'test-admin', password: process.env.ADMIN_PASSWORD })
-    await login(signIn.req, signIn.res)
+    await auth(signIn.req, signIn.res)
     expect(signIn.result.status).toBe(200)
     expect(signIn.result.body.authenticated).toBe(true)
     expect(await bcrypt.compare(process.env.ADMIN_PASSWORD!, passwordHash)).toBe(true)
@@ -344,18 +343,18 @@ test('login uses a bcrypt password_hash in Neon, rate limits attempts, and creat
     expect(mutations).toHaveLength(1)
     for (let index = 0; index < 4; index += 1) {
       const failed = request('POST', { username: 'test-admin', password: 'bad-password' })
-      await login(failed.req, failed.res)
+      await auth(failed.req, failed.res)
       expect(failed.result.status).toBe(401)
     }
     const fifthFailure = request('POST', { username: 'test-admin', password: 'bad-password' })
-    await login(fifthFailure.req, fifthFailure.res)
+    await auth(fifthFailure.req, fifthFailure.res)
     expect(fifthFailure.result.status).toBe(429)
     expect(fifthFailure.result.headers['Retry-After']).toBe('7200')
     expect(fifthFailure.result.body.retryAfter).toBe(7200)
     const loginBucket = hashClientIp('unknown', 'admin-login-failures')
     expect(rateLimits.get(loginBucket)).toBe(5)
     const correctDuringLock = request('POST', { username: 'test-admin', password: process.env.ADMIN_PASSWORD })
-    await login(correctDuringLock.req, correctDuringLock.res)
+    await auth(correctDuringLock.req, correctDuringLock.res)
     expect(correctDuringLock.result.status).toBe(429)
     const refreshedLock = request('GET')
     await auth(refreshedLock.req, refreshedLock.res)
