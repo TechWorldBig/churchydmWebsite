@@ -27,7 +27,7 @@ const certificateCss = `
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .ydm-cert-all-works{display:none}
 .ydm-cert-main{padding:0 6cqw}
-.ydm-cert-ornament{position:absolute;left:26%;bottom:10cqw;display:block;width:48%;height:6.7cqw;margin:0;color:#b28b34}
+.ydm-cert-ornament{position:static;display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
 .ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
 .ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
