@@ -26,9 +26,10 @@ const certificateCss = `
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .ydm-cert-all-works{display:none}
-.ydm-cert-main{padding:0 6cqw}
+.ydm-cert-main{display:flex;flex-direction:column;align-items:center;padding:0 6cqw}
 .ydm-cert-ornament{position:static;display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
-.ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
+.ydm-cert-detail{order:2}.ydm-cert-ornament{order:3}.ydm-cert-kicker{order:4;margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
+.ydm-cert-title{order:5}.ydm-cert-intro{order:6}.ydm-cert-name{order:7}.ydm-cert-reason{order:8}
 .ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
 .ydm-cert-name{max-width:85%;margin:1.1cqw auto .55cqw;padding-bottom:.4cqw;border-bottom:1px solid #c4a04d;color:#087f5b;font-size:4cqw;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
