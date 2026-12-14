@@ -23,29 +23,29 @@ const certificateOrnament = `<svg class="ydm-cert-ornament" viewBox="0 0 800 112
 const certificateCss = `
 .ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background:#fff;color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,255,255,.92),inset 0 0 0 13px #c4a04d}
 .ydm-certificate::before,.ydm-certificate::after{content:none!important;display:none!important}
-.ydm-cert-top{position:relative;padding:5.4cqw 10cqw 0}
+.ydm-cert-top{position:relative;padding:3.6cqw 10cqw 0}
 .ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
 .ydm-cert-emblem{left:5.6cqw}
 .ydm-cert-logo{right:5.6cqw}
 .ydm-cert-ministry{margin:.8cqw 0 0;color:#087f5b;font:700 1.35cqw Arial,sans-serif;letter-spacing:.12em;line-height:1.35;text-transform:uppercase}
-.ydm-cert-praise{margin:2.4cqw 0 0;font-size:2.9cqw;font-weight:700;letter-spacing:.04em}
+.ydm-cert-praise{margin:2cqw 0 0;font-size:2.9cqw;font-weight:700;letter-spacing:.04em}
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .ydm-cert-all-works{display:none}
-.ydm-cert-main{margin-top:-2cqw;padding:0 6cqw}
-.ydm-cert-ornament{position:static;display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
-.ydm-cert-name + .ydm-cert-ornament,.ydm-cert-name-row + .ydm-cert-ornament{width:40%;height:5cqw;margin:.15cqw auto .35cqw}
+.ydm-cert-main{margin:1.2cqw 0;padding:0 6cqw}
+.ydm-cert-ornament{position:static;display:block;width:48%;height:5.7cqw;margin:0 auto .25cqw;color:#b28b34}
+.ydm-cert-name + .ydm-cert-ornament,.ydm-cert-name-row + .ydm-cert-ornament{width:40%;height:4.3cqw;margin:.1cqw auto .25cqw}
 .ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
-.ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
+.ydm-cert-title{margin:.35cqw 0 .7cqw;color:#071f19;font-size:4.7cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
 .ydm-cert-name{max-width:85%;margin:1.1cqw auto .2cqw;color:#087f5b;font-size:4cqw;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
-.ydm-cert-name-row{display:grid;grid-template-columns:10cqw minmax(0,1fr) 10cqw;align-items:center;width:90%;min-height:10cqw;margin:0 auto}
+.ydm-cert-name-row{display:grid;grid-template-columns:10cqw minmax(0,1fr) 10cqw;align-items:center;width:90%;min-height:9cqw;margin:0 auto}
 .ydm-cert-name-row .ydm-cert-name{max-width:100%;margin:.5cqw 0 .2cqw}
 .ydm-cert-name-row .ydm-cert-name{grid-column:2}
-.ydm-cert-badge{grid-column:3;display:block;width:9.5cqw;height:10cqw;justify-self:center;overflow:visible}
+.ydm-cert-badge{grid-column:3;display:block;width:9cqw;height:9cqw;justify-self:center;overflow:visible}
 .ydm-cert-reason{max-width:78%;margin:0 auto;color:#223c32;font-size:1.8cqw;line-height:1.45}
-.ydm-cert-detail{display:inline-block;margin:1.25cqw 0 0;padding:.55cqw 1.5cqw;border:1px solid #c4a04d;border-radius:99px;color:#755614;font:700 1.25cqw Arial,sans-serif;letter-spacing:.05em}
-.ydm-cert-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:5cqw;padding:0 7cqw 4.8cqw}
+.ydm-cert-detail{display:inline-block;margin:.8cqw 0 0;padding:.55cqw 1.5cqw;border:1px solid #c4a04d;border-radius:99px;color:#755614;font:700 1.25cqw Arial,sans-serif;letter-spacing:.05em}
+.ydm-cert-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:5cqw;padding:0 7cqw 3cqw}
 .ydm-cert-signature{width:24%;padding-top:.7cqw;border-top:1px solid #071f19;color:#071f19;font:700 1.35cqw Arial,sans-serif;text-align:left}
 .ydm-cert-signature:last-child{text-align:right}
 .ydm-cert-year{color:#90702c;font:700 1.3cqw Arial,sans-serif;letter-spacing:.25em}
@@ -56,7 +56,7 @@ const certificateCss = `
 .ydm-certificate--leadership .ydm-cert-detail{border-color:#d4af37;color:#6f5510;background:#fffaf0}
 .ydm-certificate--leadership .ydm-cert-signature{border-color:#102a43;color:#102a43}
 .ydm-certificate--leadership .ydm-cert-year{color:#102a43}
-@media print{html,body{width:297mm;height:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ydm-certificate{width:297mm;height:210mm;min-width:0;aspect-ratio:auto;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px #fffdf7,inset 0 0 0 13px #c4a04d;break-inside:avoid}.ydm-certificate--leadership{box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 0 12px #fbfdff,inset 0 0 0 13px #102a43}.ydm-cert-top{padding-top:5cqw}}
+@media print{html,body{width:297mm;height:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ydm-certificate{width:297mm;height:210mm;min-width:0;aspect-ratio:auto;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px #fffdf7,inset 0 0 0 13px #c4a04d;break-inside:avoid}.ydm-certificate--leadership{box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 0 12px #fbfdff,inset 0 0 0 13px #102a43}}
 `
 
 export function certificateMarkup(award: CertificateAward) {
