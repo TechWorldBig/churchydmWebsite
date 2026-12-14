@@ -15,13 +15,9 @@ const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll(
 const certificateOrnament = `<svg class="ydm-cert-ornament" viewBox="0 0 800 112" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-width="4"><path d="M18 56h154c45 0 78-10 112-32 24 5 40 15 61 26 18 9 30 7 55 7M782 56H628c-45 0-78-10-112-32-24 5-40 15-61 26-18 9-30 7-55 7"/><path d="M400 14c10 20 22 32 41 42-19 10-31 22-41 42-10-20-22-32-41-42 19-10 31-22 41-42Z"/></g><g fill="currentColor"><circle cx="18" cy="56" r="6"/><circle cx="782" cy="56" r="6"/><circle cx="400" cy="56" r="8"/><path d="M282 24c-14-20-34-18-52-7 17 4 28 10 36 20M518 24c14-20 34-18 52-7-17 4-28 10-36 20M323 43c-7-22-28-25-49-19 16 8 26 16 32 29M477 43c7-22 28-25 49-19-16 8-26 16-32 29M282 88c-14 20-34 18-52 7 17-4 28-10 36-20M518 88c14 20 34 18 52 7-17-4-28-10-36-20M323 69c-7 22-28 25-49 19 16-8 26-16 32-29M477 69c7 22 28 25 49 19-16-8-26-16-32-29"/></g></svg>`
 
 const certificateCss = `
-.ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background-color:#fff;background-image:radial-gradient(ellipse 72% 115% at 111% 50%,transparent 54%,#007d67 55%,#007d67 64%,transparent 65%),radial-gradient(ellipse 74% 118% at 114% 50%,transparent 60%,#0b6e5d 61%,#0b6e5d 65%,transparent 66%),linear-gradient(105deg,transparent 0 79%,#b88625 80%,#efd57e 91%,#a8751b 100%),linear-gradient(135deg,#fff 0%,#f8fafc 58%,#fff 100%);color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,255,255,.92),inset 0 0 0 13px #c4a04d}
-.ydm-certificate{background-image:radial-gradient(ellipse 58% 112% at 143% 50%,transparent 54%,#087b66 55%,#087b66 65%,transparent 66%),radial-gradient(ellipse 62% 116% at 148% 50%,transparent 61%,#0b6e5d 62%,#0b6e5d 66%,transparent 67%),linear-gradient(105deg,transparent 0 88%,#b88625 89%,#efd57e 96%,#a8751b 100%),linear-gradient(#fff,#fff)}
+.ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background:#fff;color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,255,255,.92),inset 0 0 0 13px #c4a04d}
 .ydm-certificate::before,.ydm-certificate::after{content:none!important;display:none!important}
 .ydm-cert-top{position:relative;padding:5.4cqw 10cqw 0}
-.ydm-certificate:not(.ydm-certificate--leadership){text-align:left}
-.ydm-certificate:not(.ydm-certificate--leadership) .ydm-cert-top{padding-left:14cqw;padding-right:24cqw}
-.ydm-certificate:not(.ydm-certificate--leadership) .ydm-cert-main{padding-left:8cqw;padding-right:32cqw}
 .ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
 .ydm-cert-emblem{left:5.6cqw}
 .ydm-cert-logo{right:5.6cqw}
@@ -30,13 +26,13 @@ const certificateCss = `
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .ydm-cert-all-works{display:none}
-.ydm-cert-main{padding:0 6cqw}
+.ydm-cert-main{margin-top:-2cqw;padding:0 6cqw}
 .ydm-cert-ornament{position:static;display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
-.ydm-certificate:not(.ydm-certificate--leadership) .ydm-cert-ornament{margin-left:0}
+.ydm-cert-name + .ydm-cert-ornament{width:40%;height:5cqw;margin:.15cqw auto .35cqw}
 .ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
 .ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
-.ydm-cert-name{max-width:85%;margin:1.1cqw auto .55cqw;padding-bottom:.4cqw;border-bottom:1px solid #c4a04d;color:#087f5b;font-size:4cqw;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.ydm-cert-name{max-width:85%;margin:1.1cqw auto .2cqw;color:#087f5b;font-size:4cqw;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 .ydm-cert-reason{max-width:78%;margin:0 auto;color:#223c32;font-size:1.8cqw;line-height:1.45}
 .ydm-cert-detail{display:inline-block;margin:1.25cqw 0 0;padding:.55cqw 1.5cqw;border:1px solid #c4a04d;border-radius:99px;color:#755614;font:700 1.25cqw Arial,sans-serif;letter-spacing:.05em}
 .ydm-cert-stars{order:9;margin:.5cqw 0 0;color:#b88625;font:700 1.8cqw Arial,sans-serif;letter-spacing:.18em}
@@ -57,7 +53,7 @@ const certificateCss = `
 export function certificateMarkup(award: CertificateAward) {
   const themeClass = award.kind === 'appreciation' ? ' ydm-certificate--leadership' : ''
   const stars = award.title.startsWith('First place') ? '★' : award.title.startsWith('Second place') ? '★★' : ''
-  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><p class="ydm-cert-praise">PRAISE THE LORD</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p><p class="ydm-cert-ministry">Jehovah Salvation Church Youth Divine Movement</p><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"></header><div class="ydm-cert-main"><p class="ydm-cert-all-works">All works</p>${certificateOrnament}<p class="ydm-cert-kicker">JSC YDM Kollemcode</p><h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p><p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p>${stars ? `<p class="ydm-cert-stars" aria-label="${stars.length} star place award">${stars}</p>` : ''}</div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><span class="ydm-cert-year">${escapeHtml(award.year)}</span><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
+  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><p class="ydm-cert-praise">PRAISE THE LORD</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p><p class="ydm-cert-ministry">Jehovah Salvation Church Youth Divine Movement</p><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"></header><div class="ydm-cert-main"><p class="ydm-cert-all-works">All works</p>${certificateOrnament}<p class="ydm-cert-kicker">JSC YDM Kollemcode</p><h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p>${certificateOrnament}<p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p>${stars ? `<p class="ydm-cert-stars" aria-label="${stars.length} star place award">${stars}</p>` : ''}</div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><span class="ydm-cert-year">${escapeHtml(award.year)}</span><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
 }
 
 export function certificateDocument(award: CertificateAward) {
