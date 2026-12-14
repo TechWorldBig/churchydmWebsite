@@ -11,6 +11,12 @@ import leadershipArtwork from '../assets/admin-leadership-service.jpg'
 import championArtwork from '../assets/admin-overall-champion.png'
 
 const verse = 'And whatsoever ye do, do it heartily, as to the Lord, and not unto men;'
+const certificateBadge = (starCount: 1 | 2) => {
+  const stars = starCount === 1
+    ? '<path d="M60 33 66 46 80 48 70 58 72 72 60 65 48 72 50 58 40 48 54 46Z"/>'
+    : '<path d="M46 41 50 49 59 50 53 57 54 66 46 62 38 66 39 57 33 50 42 49ZM74 41 78 49 87 50 81 57 82 66 74 62 66 66 67 57 61 50 70 49Z"/>'
+  return `<svg class="ydm-cert-badge" viewBox="0 0 120 132" role="img" aria-label="${starCount === 1 ? 'One star award badge' : 'Two star award badge'}" xmlns="http://www.w3.org/2000/svg"><path d="M28 73 12 123 29 113 38 128 51 85M92 73 108 123 91 113 82 128 69 85" fill="#edb629"/><path d="M35 78 28 115 39 106 46 120 54 83M85 78 92 115 81 106 74 120 66 83" fill="#087c65"/><path d="M60 4 68 9 77 7 83 14 92 15 96 23 105 27 106 36 113 43 110 52 116 60 110 68 113 77 106 84 105 93 96 97 92 105 83 106 77 113 68 111 60 116 52 111 43 113 37 106 28 105 24 97 15 93 14 84 7 77 10 68 4 60 10 52 7 43 14 36 15 27 24 23 28 15 37 14 43 7 52 9Z" fill="#006c58"/><circle cx="60" cy="60" r="39" fill="#f4bc36"/><circle cx="60" cy="60" r="32" fill="#006c58" stroke="#ffe19a" stroke-width="3"/><path d="M30 60h60" stroke="#f5c442" stroke-width="2"/> <g fill="#f9c843" stroke="#ffe7a0" stroke-width="1">${stars}</g></svg>`
+}
 const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 const certificateOrnament = `<svg class="ydm-cert-ornament" viewBox="0 0 800 112" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-width="4"><path d="M18 56h154c45 0 78-10 112-32 24 5 40 15 61 26 18 9 30 7 55 7M782 56H628c-45 0-78-10-112-32-24 5-40 15-61 26-18 9-30 7-55 7"/><path d="M400 14c10 20 22 32 41 42-19 10-31 22-41 42-10-20-22-32-41-42 19-10 31-22 41-42Z"/></g><g fill="currentColor"><circle cx="18" cy="56" r="6"/><circle cx="782" cy="56" r="6"/><circle cx="400" cy="56" r="8"/><path d="M282 24c-14-20-34-18-52-7 17 4 28 10 36 20M518 24c14-20 34-18 52-7-17 4-28 10-36 20M323 43c-7-22-28-25-49-19 16 8 26 16 32 29M477 43c7-22 28-25 49-19-16 8-26 16-32 29M282 88c-14 20-34 18-52 7 17-4 28-10 36-20M518 88c14 20 34 18 52 7-17-4-28-10-36-20M323 69c-7 22-28 25-49 19 16-8 26-16 32-29M477 69c7 22 28 25 49 19-16-8-26-16-32-29"/></g></svg>`
 
@@ -28,14 +34,17 @@ const certificateCss = `
 .ydm-cert-all-works{display:none}
 .ydm-cert-main{margin-top:-2cqw;padding:0 6cqw}
 .ydm-cert-ornament{position:static;display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
-.ydm-cert-name + .ydm-cert-ornament{width:40%;height:5cqw;margin:.15cqw auto .35cqw}
+.ydm-cert-name + .ydm-cert-ornament,.ydm-cert-name-row + .ydm-cert-ornament{width:40%;height:5cqw;margin:.15cqw auto .35cqw}
 .ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
 .ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
 .ydm-cert-name{max-width:85%;margin:1.1cqw auto .2cqw;color:#087f5b;font-size:4cqw;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.ydm-cert-name-row{display:grid;grid-template-columns:10cqw minmax(0,1fr) 10cqw;align-items:center;width:90%;min-height:10cqw;margin:0 auto}
+.ydm-cert-name-row .ydm-cert-name{max-width:100%;margin:.5cqw 0 .2cqw}
+.ydm-cert-name-row .ydm-cert-name{grid-column:2}
+.ydm-cert-badge{grid-column:3;display:block;width:9.5cqw;height:10cqw;justify-self:center;overflow:visible}
 .ydm-cert-reason{max-width:78%;margin:0 auto;color:#223c32;font-size:1.8cqw;line-height:1.45}
 .ydm-cert-detail{display:inline-block;margin:1.25cqw 0 0;padding:.55cqw 1.5cqw;border:1px solid #c4a04d;border-radius:99px;color:#755614;font:700 1.25cqw Arial,sans-serif;letter-spacing:.05em}
-.ydm-cert-stars{order:9;margin:.5cqw 0 0;color:#b88625;font:700 1.8cqw Arial,sans-serif;letter-spacing:.18em}
 .ydm-cert-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:5cqw;padding:0 7cqw 4.8cqw}
 .ydm-cert-signature{width:24%;padding-top:.7cqw;border-top:1px solid #071f19;color:#071f19;font:700 1.35cqw Arial,sans-serif;text-align:left}
 .ydm-cert-signature:last-child{text-align:right}
@@ -52,8 +61,11 @@ const certificateCss = `
 
 export function certificateMarkup(award: CertificateAward) {
   const themeClass = award.kind === 'appreciation' ? ' ydm-certificate--leadership' : ''
-  const stars = award.title.startsWith('First place') ? '★' : award.title.startsWith('Second place') ? '★★' : ''
-  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><p class="ydm-cert-praise">PRAISE THE LORD</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p><p class="ydm-cert-ministry">Jehovah Salvation Church Youth Divine Movement</p><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"></header><div class="ydm-cert-main"><p class="ydm-cert-all-works">All works</p>${certificateOrnament}<p class="ydm-cert-kicker">JSC YDM Kollemcode</p><h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p>${certificateOrnament}<p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p>${stars ? `<p class="ydm-cert-stars" aria-label="${stars.length} star place award">${stars}</p>` : ''}</div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><span class="ydm-cert-year">${escapeHtml(award.year)}</span><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
+  const starCount = award.kind === 'appreciation' ? 0 : award.kind === 'program' && award.title.startsWith('Second place') ? 2 : 1
+  const recipient = starCount
+    ? `<div class="ydm-cert-name-row"><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p>${certificateBadge(starCount as 1 | 2)}</div>`
+    : `<p class="ydm-cert-name">${escapeHtml(award.member.name)}</p>`
+  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><p class="ydm-cert-praise">PRAISE THE LORD</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p><p class="ydm-cert-ministry">Jehovah Salvation Church Youth Divine Movement</p><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"></header><div class="ydm-cert-main">${certificateOrnament}<p class="ydm-cert-kicker">JSC YDM Kollemcode</p><h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p>${recipient}${certificateOrnament}<p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p></div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><span class="ydm-cert-year">${escapeHtml(award.year)}</span><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
 }
 
 export function certificateDocument(award: CertificateAward) {
