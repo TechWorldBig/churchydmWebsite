@@ -21,7 +21,7 @@ const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll(
 const certificateOrnament = `<svg class="ydm-cert-ornament" viewBox="0 0 800 112" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-width="4"><path d="M18 56h154c45 0 78-10 112-32 24 5 40 15 61 26 18 9 30 7 55 7M782 56H628c-45 0-78-10-112-32-24 5-40 15-61 26-18 9-30 7-55 7"/><path d="M400 14c10 20 22 32 41 42-19 10-31 22-41 42-10-20-22-32-41-42 19-10 31-22 41-42Z"/></g><g fill="currentColor"><circle cx="18" cy="56" r="6"/><circle cx="782" cy="56" r="6"/><circle cx="400" cy="56" r="8"/><path d="M282 24c-14-20-34-18-52-7 17 4 28 10 36 20M518 24c14-20 34-18 52-7-17 4-28 10-36 20M323 43c-7-22-28-25-49-19 16 8 26 16 32 29M477 43c7-22 28-25 49-19-16 8-26 16-32 29M282 88c-14 20-34 18-52 7 17-4 28-10 36-20M518 88c14 20 34 18 52 7-17-4-28-10-36-20M323 69c-7 22-28 25-49 19 16-8 26-16 32-29M477 69c7 22 28 25 49 19-16-8-26-16-32-29"/></g></svg>`
 
 const certificateCss = `
-.ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #b99746;background:linear-gradient(135deg,#fffdf7 0%,#fff8e7 52%,#f3e5c8 100%);color:#087f5b;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #b99746,inset 0 0 0 12px rgba(255,253,247,.88),inset 0 0 0 13px #b99746}
+.ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background:linear-gradient(135deg,#fffdf7 0%,#fff8e7 52%,#f3e5c8 100%);color:#087f5b;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,253,247,.88),inset 0 0 0 13px #c4a04d}
 .ydm-certificate::before,.ydm-certificate::after{content:none!important;display:none!important}
 .ydm-cert-top{position:relative;padding:3.6cqw 10cqw 0}
 .ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
@@ -49,7 +49,7 @@ const certificateCss = `
 .ydm-cert-signature{width:24%;padding-top:.7cqw;border-top:1px solid #071f19;color:#071f19;font:700 1.35cqw Arial,sans-serif;text-align:left}
 .ydm-cert-signature:last-child{text-align:right}
 .ydm-cert-year{color:#90702c;font:700 1.3cqw Arial,sans-serif;letter-spacing:.25em}
-.ydm-certificate--leadership{border-color:#b99746;background:linear-gradient(135deg,#fcfaff 0%,#ede7f6 52%,#d8cbe9 100%);color:#392358;box-shadow:inset 0 0 0 3px #b99746,inset 0 0 0 12px rgba(252,250,255,.9),inset 0 0 0 13px #b99746}
+.ydm-certificate--leadership{border-color:#102a43;background:linear-gradient(135deg,#fcfaff 0%,#ede7f6 52%,#d8cbe9 100%);color:#392358;box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 0 12px rgba(252,250,255,.9),inset 0 0 0 13px #102a43}
 .ydm-certificate--leadership .ydm-cert-ministry,.ydm-certificate--leadership .ydm-cert-reference,.ydm-certificate--leadership .ydm-cert-kicker,.ydm-certificate--leadership .ydm-cert-name,.ydm-certificate--leadership .ydm-cert-title{color:#392358}
 .ydm-certificate--leadership .ydm-cert-verse,.ydm-certificate--leadership .ydm-cert-intro{color:#5b4778}
 .ydm-certificate--leadership .ydm-cert-reason{color:#392358}
@@ -57,7 +57,7 @@ const certificateCss = `
 .ydm-certificate--leadership .ydm-cert-detail{border-color:#b99746;color:#392358;background:rgba(255,253,247,.55)}
 .ydm-certificate--leadership .ydm-cert-signature{border-color:#392358;color:#392358}
 .ydm-certificate--leadership .ydm-cert-year{color:#392358}
-@media print{html,body{width:297mm;height:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ydm-certificate{width:297mm;height:210mm;min-width:0;aspect-ratio:auto;box-shadow:inset 0 0 0 3px #b99746,inset 0 0 0 12px #fffdf7,inset 0 0 0 13px #b99746;break-inside:avoid}.ydm-certificate--leadership{box-shadow:inset 0 0 0 3px #b99746,inset 0 0 0 12px #fcfaff,inset 0 0 0 13px #b99746}}
+@media print{html,body{width:297mm;height:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ydm-certificate{width:297mm;height:210mm;min-width:0;aspect-ratio:auto;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px #fffdf7,inset 0 0 0 13px #c4a04d;break-inside:avoid}.ydm-certificate--leadership{box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 0 12px #fcfaff,inset 0 0 0 13px #102a43}}
 `
 
 export function certificateMarkup(award: CertificateAward) {
