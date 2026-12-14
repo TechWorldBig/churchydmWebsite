@@ -13,6 +13,7 @@ export default function AdminAnnualProgram() {
   const initialDate = todayDate()
   const [date, setDate] = useState(initialDate)
   const [theme, setTheme] = useState('')
+  const [themeVerse, setThemeVerse] = useState('')
   const [rows, setRows] = useState<AnnualProgramRow[]>([emptyRow()])
   const [members, setMembers] = useState<Member[]>([])
   const [archiveAfterDownload, setArchiveAfterDownload] = useState(false)
@@ -30,8 +31,8 @@ export default function AdminAnnualProgram() {
   const download = async () => {
     if (busy) return
     const cleanRows = rows.map(row => ({ ...row, programName: row.programName.trim(), memberName: row.memberName.trim() }))
-    if (!date || !theme.trim() || cleanRows.some(row => !row.programName || !row.memberName)) { setMessage('Enter the date, annual theme, program name, and member name for every row.'); return }
-    const program = { id: crypto.randomUUID(), year, date, theme: theme.trim(), rows: cleanRows }
+    if (!date || !theme.trim() || !themeVerse.trim() || cleanRows.some(row => !row.programName || !row.memberName)) { setMessage('Enter the date, annual theme, theme verse, program name, and member name for every row.'); return }
+    const program = { id: crypto.randomUUID(), year, date, theme: theme.trim(), themeVerse: themeVerse.trim(), rows: cleanRows }
     setBusy(true); setMessage('')
     try {
       if (archiveAfterDownload) await archiveAnnualProgram(program)
@@ -42,11 +43,12 @@ export default function AdminAnnualProgram() {
   }
 
   return <section className="soft-card mt-6">
-    <div><p className="eyebrow">Annual program</p><h2 className="mt-1 text-2xl font-black">Prepare annual program</h2><p className="mt-1 text-sm text-slate-500">Add the yearly theme and program list, then download the signed-format PDF.</p></div>
+    <div><p className="eyebrow">Annual program</p><h2 className="mt-1 text-2xl font-black">Prepare annual program</h2><p className="mt-1 text-sm text-slate-500">Add the yearly theme, its scripture verse, and the program list, then download the formal PDF.</p></div>
     <div className="mt-6 grid gap-4 md:grid-cols-[220px_1fr]">
       <label className="field-label">Date of program<input type="date" min={yearBounds.min} max={yearBounds.max} value={date} onChange={event => setDate(event.target.value)} className="field" /></label>
       <label className="field-label">Theme of {year}<input value={theme} onChange={event => setTheme(event.target.value)} className="field" maxLength={300} placeholder="Enter the annual theme" /></label>
     </div>
+    <label className="field-label mt-4">Theme verse<textarea value={themeVerse} onChange={event => setThemeVerse(event.target.value)} className="field min-h-24 resize-y" maxLength={500} placeholder="Example: “Let all that you do be done in love.” — 1 Corinthians 16:14" /></label>
     <div className="mt-6 max-w-full overflow-x-auto rounded-2xl border border-slate-200" tabIndex={0} aria-label="Annual program entries table. Swipe or use Shift and mouse wheel to view all columns."><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="w-20 px-4 py-3">Sl.No</th><th className="px-4 py-3">Name of program</th><th className="px-4 py-3">Member name</th><th className="w-16 px-4 py-3"><span className="sr-only">Action</span></th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={index}><td className="px-4 py-3 text-center font-black">{row.serialNo}</td><td className="px-4 py-3"><input aria-label={`Program name ${row.serialNo}`} value={row.programName} onChange={event => updateRow(index, 'programName', event.target.value)} className="field" maxLength={200} /></td><td className="px-4 py-3"><input aria-label={`Member name ${row.serialNo}`} list="annual-program-members" value={row.memberName} onChange={event => updateRow(index, 'memberName', event.target.value)} className="field" maxLength={120} /></td><td className="px-4 py-3"><button type="button" aria-label={`Remove row ${row.serialNo}`} title="Remove row" disabled={rows.length === 1} onClick={() => removeRow(index)} className="inline-grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={17} /></button></td></tr>)}</tbody></table></div>
     <datalist id="annual-program-members">{memberNames.map(name => <option key={name} value={name} />)}</datalist>
     <button type="button" onClick={addRow} disabled={rows.length >= 100} className="secondary-dark-btn mt-4"><Plus size={17} /> Add program row</button>

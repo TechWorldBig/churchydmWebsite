@@ -215,8 +215,9 @@ test('rejects oversized member metadata and malformed annual program archives', 
   expect(readMutation(member.req, member.res, 'members')).toBeNull()
   expect(member.result.status).toBe(400)
 
-  const valid = { id: 'annual-2026', year: '2026', date: '2026-12-31', theme: 'Serve the Lord', rows: [{ serialNo: 1, programName: 'Bible Quiz', memberName: 'Friend' }] }
+  const valid = { id: 'annual-2026', year: '2026', date: '2026-12-31', theme: 'Serve the Lord', themeVerse: 'As for me and my house, we will serve the Lord. — Joshua 24:15', rows: [{ serialNo: 1, programName: 'Bible Quiz', memberName: 'Friend' }] }
   expect(validAnnualProgram(valid)).toBe(true)
+  expect(validAnnualProgram({ ...valid, themeVerse: '' })).toBe(false)
   expect(validAnnualProgram({ ...valid, date: '2026-02-30' })).toBe(false)
   expect(validAnnualProgram({ ...valid, rows: [{ ...valid.rows[0], programName: 'x'.repeat(201) }] })).toBe(false)
 })
