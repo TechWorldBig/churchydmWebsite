@@ -21,13 +21,13 @@ const certificateCss = `
 .ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
 .ydm-cert-emblem{left:5.6cqw}
 .ydm-cert-logo{right:5.6cqw}
-.ydm-cert-ministry{margin:0;color:#087f5b;font:700 1.35cqw Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase}
+.ydm-cert-ministry{margin:.8cqw 0 0;color:#087f5b;font:700 1.35cqw Arial,sans-serif;letter-spacing:.12em;line-height:1.35;text-transform:uppercase}
 .ydm-cert-praise{margin:2.4cqw 0 0;font-size:2.9cqw;font-weight:700;letter-spacing:.04em}
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
-.ydm-cert-all-works{margin:1.2cqw 0 .4cqw;color:#087f5b;font:700 1.35cqw Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase}
+.ydm-cert-all-works{display:none}
 .ydm-cert-main{padding:0 6cqw}
-.ydm-cert-ornament{display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
+.ydm-cert-ornament{position:absolute;left:26%;bottom:10cqw;display:block;width:48%;height:6.7cqw;margin:0;color:#b28b34}
 .ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
 .ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
