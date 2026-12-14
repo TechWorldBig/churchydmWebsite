@@ -84,7 +84,7 @@ test('admin can preview and print an eligible certificate', async ({ page }, tes
   const popupPromise = page.waitForEvent('popup')
   await section.getByRole('button', { name: 'Download PDF' }).click()
   const popup = await popupPromise
-  await expect(popup.locator('.ydm-cert-praise')).toHaveText('Praise the Lord')
+  await expect(popup.locator('.ydm-cert-praise')).toHaveText('PRAISE THE LORD')
   await expect(popup.locator('.ydm-cert-logo')).toBeVisible()
   await expect(popup.locator('.ydm-cert-signature')).toHaveCount(2)
   const pdf = await popup.pdf({ preferCSSPageSize: true, printBackground: true })
