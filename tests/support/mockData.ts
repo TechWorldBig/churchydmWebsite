@@ -156,6 +156,7 @@ export async function installApiMocks(
   })
 
   await page.route('**/api/updated', (route) => fulfillJson(route, { value: `${currentMonth}-15T10:30:00.000Z`, version: 'mock-deployment' }))
+  await page.route('**/api/storage-status', (route) => fulfillJson(route, { blob: { usedBytes: 250_000_000, limitBytes: 1_000_000_000, itemCount: 8 }, database: { usedBytes: 400_000_000, limitBytes: 1_000_000_000 }, checkedAt: new Date().toISOString(), errors: [] }))
   await page.route('**/api/assistant', async (route) => {
     const request = route.request().postDataJSON() as AssistantRequest
     state.assistantRequests.push(request)

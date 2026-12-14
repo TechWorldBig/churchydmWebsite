@@ -29,6 +29,8 @@ export type AssistantTurn = {
 
 export type PublicAttendanceSummary = { activeMembers: number; meetingsThisMonth: number; meetingsThisYear: number; yearlyPercentage: number; months: Record<string, number> }
 export type PublicAttendanceSearch = { results: Array<{ member: Pick<Member, 'name' | 'role' | 'gender' | 'photo'>; records: Array<Pick<AttendanceRecord, 'date' | 'present'>>; present: number; total: number }> }
+export type StorageMetric = { usedBytes: number; limitBytes: number; itemCount?: number }
+export type StorageStatus = { blob: StorageMetric | null; database: StorageMetric | null; checkedAt: string; errors: string[] }
 
 const GET_CACHE_MS = 15_000
 const responseCache = new Map<string, { expiresAt: number; value: unknown }>()
@@ -72,6 +74,7 @@ export const getVisitorTotal = () => request<{ total: number }>('/api/visitors')
 export const recordVisitor = () => request<{ ok: boolean; ignored?: boolean }>('/api/visitors', { method: 'POST', body: '{}' })
 export const getVisitorStats = (date?: string) => request<{ date: string; hours: Array<{ hour: number; count: number; devices: Record<string, number> }>; devices: Array<{ device: string; count: number }>; locations: VisitorLocation[]; dailyNew: number; dailyReturning: number; dailyTraffic: number; total: number }>(`/api/visitors${date ? `?date=${encodeURIComponent(date)}` : ''}`)
 export const getAuditLogs = () => request<AuditLog[]>('/api/audit-logs')
+export const getStorageStatus = () => request<StorageStatus>('/api/storage-status')
 export const createMember = (member: Member) => request<{ ok: boolean }>('/api/members', { method: 'POST', body: JSON.stringify(member) })
 export const updateMember = (member: Member) => request<{ ok: boolean }>('/api/members', { method: 'PUT', body: JSON.stringify(member) })
 export const deleteMember = (id: string) => request<{ ok: boolean }>('/api/members', { method: 'DELETE', body: JSON.stringify({ id }) })
