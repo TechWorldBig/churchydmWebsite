@@ -15,9 +15,11 @@ const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll(
 const certificateOrnament = `<svg class="ydm-cert-ornament" viewBox="0 0 800 112" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-width="4"><path d="M18 56h154c45 0 78-10 112-32 24 5 40 15 61 26 18 9 30 7 55 7M782 56H628c-45 0-78-10-112-32-24 5-40 15-61 26-18 9-30 7-55 7"/><path d="M400 14c10 20 22 32 41 42-19 10-31 22-41 42-10-20-22-32-41-42 19-10 31-22 41-42Z"/></g><g fill="currentColor"><circle cx="18" cy="56" r="6"/><circle cx="782" cy="56" r="6"/><circle cx="400" cy="56" r="8"/><path d="M282 24c-14-20-34-18-52-7 17 4 28 10 36 20M518 24c14-20 34-18 52-7-17 4-28 10-36 20M323 43c-7-22-28-25-49-19 16 8 26 16 32 29M477 43c7-22 28-25 49-19-16 8-26 16-32 29M282 88c-14 20-34 18-52 7 17-4 28-10 36-20M518 88c14 20 34 18 52 7-17-4-28-10-36-20M323 69c-7 22-28 25-49 19 16-8 26-16 32-29M477 69c7 22 28 25 49 19-16-8-26-16-32-29"/></g></svg>`
 
 const certificateCss = `
-.ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background-color:#fff;background-image:radial-gradient(ellipse 62% 38% at 0% 0%,transparent 54%,#c79a35 55%,#f2d47d 59%,#a8751b 63%,transparent 68%),radial-gradient(ellipse 70% 43% at 100% 100%,transparent 53%,#c79a35 54%,#f2d47d 58%,#a8751b 62%,transparent 67%),radial-gradient(ellipse 60% 30% at 2% 2%,transparent 58%,#063f83 59%,#0c78d4 63%,transparent 67%),radial-gradient(ellipse 62% 32% at 98% 98%,transparent 58%,#063f83 59%,#0c78d4 63%,transparent 67%),linear-gradient(135deg,#fff 0%,#f8fafc 50%,#fff 100%);color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,255,255,.92),inset 0 0 0 13px #c4a04d}
+.ydm-certificate{container-type:inline-size;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:297/210;min-width:640px;overflow:hidden;border:10px solid #071f19;background-color:#fff;background-image:radial-gradient(ellipse 72% 115% at 111% 50%,transparent 54%,#007d67 55%,#007d67 64%,transparent 65%),radial-gradient(ellipse 74% 118% at 114% 50%,transparent 60%,#0b6e5d 61%,#0b6e5d 65%,transparent 66%),linear-gradient(105deg,transparent 0 79%,#b88625 80%,#efd57e 91%,#a8751b 100%),linear-gradient(135deg,#fff 0%,#f8fafc 58%,#fff 100%);color:#071f19;font-family:Georgia,'Times New Roman',serif;text-align:center;box-shadow:inset 0 0 0 3px #e3bc62,inset 0 0 0 12px rgba(255,255,255,.92),inset 0 0 0 13px #c4a04d}
 .ydm-certificate::before,.ydm-certificate::after{content:none!important;display:none!important}
 .ydm-cert-top{position:relative;padding:5.4cqw 10cqw 0}
+.ydm-certificate:not(.ydm-certificate--leadership){text-align:left}
+.ydm-certificate:not(.ydm-certificate--leadership) .ydm-cert-top,.ydm-certificate:not(.ydm-certificate--leadership) .ydm-cert-main{padding-left:8cqw;padding-right:28cqw}
 .ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
 .ydm-cert-emblem{left:5.6cqw}
 .ydm-cert-logo{right:5.6cqw}
@@ -28,6 +30,7 @@ const certificateCss = `
 .ydm-cert-all-works{display:none}
 .ydm-cert-main{padding:0 6cqw}
 .ydm-cert-ornament{position:static;display:block;width:48%;height:6.7cqw;margin:0 auto .4cqw;color:#b28b34}
+.ydm-certificate:not(.ydm-certificate--leadership) .ydm-cert-ornament{margin-left:0}
 .ydm-cert-kicker{margin:0;color:#087f5b;font:700 1.2cqw Arial,sans-serif;letter-spacing:.4em;text-transform:uppercase}
 .ydm-cert-title{margin:.7cqw 0 1.1cqw;color:#071f19;font-size:5cqw;line-height:1.02;letter-spacing:.025em;text-transform:uppercase}
 .ydm-cert-intro{margin:0;color:#53665d;font:1.5cqw Arial,sans-serif}
