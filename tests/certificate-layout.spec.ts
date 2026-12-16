@@ -6,6 +6,8 @@ const year = String(new Date().getFullYear())
 async function inspectCertificate(certificate: Locator, expectedStars: number, screenshotPath: string) {
   await expect(certificate).toBeVisible()
   await expect(certificate.locator('.ydm-cert-ornament')).toHaveCount(2)
+  await expect(certificate.locator('.ydm-cert-kicker')).toHaveCount(0)
+  await expect(certificate.locator('.ydm-cert-location')).toHaveText(`Kollemcode ${year}`)
   await expect(certificate.locator('.ydm-cert-badge')).toHaveCount(expectedStars ? 1 : 0)
   if (expectedStars) await expect(certificate.locator('.ydm-cert-badge')).toHaveAttribute('aria-label', `${expectedStars === 1 ? 'One' : 'Two'} star award badge`)
 
@@ -14,6 +16,7 @@ async function inspectCertificate(certificate: Locator, expectedStars: number, s
     const frame = root.getBoundingClientRect()
     const firstOrnament = box('.ydm-cert-ornament')
     const ministry = box('.ydm-cert-ministry')
+    const location = box('.ydm-cert-location')
     const name = box('.ydm-cert-name')
     const secondOrnament = root.querySelectorAll('.ydm-cert-ornament')[1].getBoundingClientRect()
     const badge = root.querySelector('.ydm-cert-badge')?.getBoundingClientRect()
@@ -23,6 +26,8 @@ async function inspectCertificate(certificate: Locator, expectedStars: number, s
     return {
       frame: { left: frame.left, right: frame.right, top: frame.top, bottom: frame.bottom },
       ministryBottom: ministry.bottom,
+      locationTop: location.top,
+      locationBottom: location.bottom,
       firstOrnamentTop: firstOrnament.top,
       name: { left: name.left, right: name.right, top: name.top, bottom: name.bottom },
       secondOrnament: { top: secondOrnament.top, bottom: secondOrnament.bottom },
@@ -33,7 +38,8 @@ async function inspectCertificate(certificate: Locator, expectedStars: number, s
       footerBottom: footer.bottom,
     }
   })
-  expect(layout.firstOrnamentTop).toBeGreaterThanOrEqual(layout.ministryBottom)
+  expect(layout.locationTop).toBeGreaterThanOrEqual(layout.ministryBottom)
+  expect(layout.firstOrnamentTop).toBeGreaterThanOrEqual(layout.locationBottom)
   expect(layout.secondOrnament.top).toBeGreaterThanOrEqual(layout.name.bottom - 2)
   expect(layout.reasonTop).toBeGreaterThanOrEqual(layout.secondOrnament.bottom - 2)
   expect(layout.detailBottom).toBeLessThan(layout.footerTop)
