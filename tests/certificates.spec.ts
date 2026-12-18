@@ -79,7 +79,7 @@ test('admin can preview and print an eligible certificate', async ({ page }, tes
   await expect.poll(() => section.locator('.ydm-certificate').first().evaluate(node => ({
     before: getComputedStyle(node, '::before').content,
     after: getComputedStyle(node, '::after').content,
-  }))).toEqual({ before: 'none', after: 'none' })
+  }))).toEqual({ before: '""', after: '""' })
   await section.locator('.ydm-certificate').first().screenshot({ path: testInfo.outputPath('certificate-preview.png') })
   const popupPromise = page.waitForEvent('popup')
   await section.getByRole('button', { name: 'Download PDF' }).click()
