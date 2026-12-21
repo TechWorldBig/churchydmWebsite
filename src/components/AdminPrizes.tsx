@@ -15,8 +15,13 @@ type ProgramName = typeof PROGRAMS[number]
 
 type RolePrizeEntry = {
   id: string
-  member: Member
+  name: string
   role: string
+  seniority: string
+  isPastor: boolean
+  present: number
+  totalMeetings: number
+  percentage: number | null
 }
 
 type AttendancePrizeEntry = {
@@ -37,21 +42,21 @@ type ProgramPrizeEntry = {
   score: number
 }
 
-const ROLE_ORDER = ['Pastor', ...ydmRoleCategories.filter(role => role !== 'YDM Member' && role !== 'YDM Child')]
+const ROLE_ORDER = ['Pastor', ...ydmRoleCategories]
 const LEVEL_ORDER = ['Kutties', 'Junior', 'Senior']
 
 const normalizeRole = (role: string) =>
   role.trim().toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').replace(/^ydm\s+/u, '')
 
-const isExcludedRole = (role: string) => {
-  const normalized = normalizeRole(role)
-  return !normalized || normalized === 'member' || normalized === 'members' || normalized === 'child' || normalized === 'children' || normalized.includes('children')
-}
+const isPastorRole = (role: string) => normalizeRole(role) === 'pastor'
 
 const roleSortIndex = (role: string) => {
   const normalized = normalizeRole(role)
-  const index = ROLE_ORDER.findIndex(item => normalizeRole(item) === normalized)
-  return index === -1 ? ROLE_ORDER.length : index
+  const exactIndex = ROLE_ORDER.findIndex(item => normalizeRole(item) === normalized)
+  if (exactIndex !== -1) return exactIndex
+  // Place unknown custom office roles right before YDM Member / YDM Child
+  const memberIndex = ROLE_ORDER.indexOf('YDM Member')
+  return memberIndex === -1 ? ROLE_ORDER.length : memberIndex - 0.5
 }
 
 const levelSortIndex = (level: string) => {
@@ -62,30 +67,70 @@ const levelSortIndex = (level: string) => {
 const escapeHtml = (value: string) =>
   value.replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character)
 
-function getRoleEntries(members: Member[]): RolePrizeEntry[] {
-  return members
-    .filter(member => !isExcludedRole(member.role))
-    .map(member => ({ id: `role-${member.id}`, member, role: member.role.trim() }))
-    .sort((a, b) => roleSortIndex(a.role) - roleSortIndex(b.role) || a.role.localeCompare(b.role) || a.member.name.localeCompare(b.member.name))
-}
-
-function getAttendanceWinners(members: Member[], records: AttendanceRecord[], year: string): { totalMeetings: number; winners: AttendancePrizeEntry[] } {
+function buildAttendanceIndex(records: AttendanceRecord[], year: string) {
   const yearRecords = records.filter(record => record.date.startsWith(`${year}-`))
   const meetingDates = [...new Set(yearRecords.map(record => record.date))]
-  if (!meetingDates.length) return { totalMeetings: 0, winners: [] }
-
   const byMemberDate = new Map<string, boolean>()
   for (const record of yearRecords) {
     byMemberDate.set(`${record.memberId}|${record.date}`, record.present)
   }
-
-  const ranked = members.map(member => {
+  const presentFor = (memberId: string) => {
     let present = 0
     for (const date of meetingDates) {
-      if (byMemberDate.get(`${member.id}|${date}`) === true) present += 1
+      if (byMemberDate.get(`${memberId}|${date}`) === true) present += 1
     }
-    return { member, present }
+    return present
+  }
+  return { totalMeetings: meetingDates.length, presentFor }
+}
+
+function getRoleEntries(members: Member[], records: AttendanceRecord[], year: string): RolePrizeEntry[] {
+  const { totalMeetings, presentFor } = buildAttendanceIndex(records, year)
+  const entries: RolePrizeEntry[] = members.map(member => {
+    const role = member.role.trim() || 'YDM Member'
+    const isPastor = isPastorRole(role)
+    const present = isPastor ? 0 : presentFor(member.id)
+    const percentage = isPastor || totalMeetings === 0 ? null : (present / totalMeetings) * 100
+    return {
+      id: `role-${member.id}`,
+      name: member.name,
+      role,
+      seniority: member.seniority || '',
+      isPastor,
+      present,
+      totalMeetings: isPastor ? 0 : totalMeetings,
+      percentage,
+    }
   })
+
+  if (!entries.some(entry => entry.isPastor)) {
+    entries.unshift({
+      id: 'role-pastor-default',
+      name: 'Pastor Finny',
+      role: 'Pastor',
+      seniority: '',
+      isPastor: true,
+      present: 0,
+      totalMeetings: 0,
+      percentage: null,
+    })
+  }
+
+  return entries.sort((a, b) =>
+    roleSortIndex(a.role) - roleSortIndex(b.role)
+    || a.role.localeCompare(b.role)
+    || ((b.percentage ?? -1) - (a.percentage ?? -1))
+    || a.name.localeCompare(b.name),
+  )
+}
+
+function getAttendanceWinners(members: Member[], records: AttendanceRecord[], year: string): { totalMeetings: number; winners: AttendancePrizeEntry[] } {
+  const { totalMeetings, presentFor } = buildAttendanceIndex(records, year)
+  if (!totalMeetings) return { totalMeetings: 0, winners: [] }
+
+  const ranked = members
+    .filter(member => !isPastorRole(member.role))
+    .map(member => ({ member, present: presentFor(member.id) }))
     .filter(entry => entry.present > 0)
     .sort((a, b) => b.present - a.present || a.member.name.localeCompare(b.member.name) || a.member.id.localeCompare(b.member.id))
 
@@ -99,11 +144,11 @@ function getAttendanceWinners(members: Member[], records: AttendanceRecord[], ye
       member: entry.member,
       rank,
       present: entry.present,
-      totalMeetings: meetingDates.length,
-      percentage: (entry.present / meetingDates.length) * 100,
+      totalMeetings,
+      percentage: (entry.present / totalMeetings) * 100,
     })
   }
-  return { totalMeetings: meetingDates.length, winners }
+  return { totalMeetings, winners }
 }
 
 function getProgramWinners(members: Member[], records: AttendanceRecord[], points: ProgramPoint[], year: string): Record<ProgramName, ProgramPrizeEntry[]> {
@@ -173,17 +218,22 @@ function buildPrizeListHtml(params: {
 
   const sections: PdfSection[] = [
     {
-      title: 'YDM Roles',
+      title: 'YDM Roles & Active Members',
       count: roles.length,
       headers: [
         { label: '#', className: 'col-num' },
         { label: 'Role', className: 'col-role' },
         { label: 'Member Name' },
         { label: 'Group', className: 'col-group' },
+        { label: 'Attendance %', className: 'col-pct' },
       ],
-      rows: roles.map((item, idx) =>
-        `<tr><td class="col-num">${idx + 1}</td><td class="col-role"><b>${escapeHtml(item.role)}</b></td><td>${escapeHtml(item.member.name)}</td><td class="col-group">${escapeHtml(item.member.seniority || '—')}</td></tr>`),
-      emptyText: 'No YDM role holders recorded.',
+      rows: roles.map((item, idx) => {
+        const attendanceCell = item.isPastor || item.percentage === null
+          ? '—'
+          : `<b>${formatPercentage(item.percentage)}</b> <span class="muted">(${item.present}/${item.totalMeetings})</span>`
+        return `<tr><td class="col-num">${idx + 1}</td><td class="col-role"><b>${escapeHtml(item.role)}</b></td><td>${escapeHtml(item.name)}</td><td class="col-group">${escapeHtml(item.seniority || '—')}</td><td class="col-pct">${attendanceCell}</td></tr>`
+      }),
+      emptyText: 'No YDM roles or active members recorded.',
     },
     {
       title: 'Attendance · 1st & 2nd Prize',
@@ -301,9 +351,9 @@ function buildPrizeListHtml(params: {
     </tr></table>
     <div class="gold-rule"></div>
     <h1>Annual Prize List &middot; ${escapeHtml(year)}</h1>
-    <p class="subtitle">YDM Roles, Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference &amp; Song Survey &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
+    <p class="subtitle">Pastor, YDM Roles &amp; Active Members (Total Attendance %), Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference &amp; Song Survey &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
     <table class="summary"><tr>
-      <td><b>${roles.length}</b><span>YDM Roles</span></td>
+      <td><b>${roles.length}</b><span>Roles &amp; Members</span></td>
       <td><b>${attendance.length}</b><span>Attendance</span></td>
       <td><b>${programs['Bible Quiz'].length}</b><span>Bible Quiz</span></td>
       <td><b>${programs['Bible Reference'].length}</b><span>Reference</span></td>
@@ -379,11 +429,13 @@ table{width:100%;border-collapse:collapse;font-size:11px}
 th{background:#edf5f1;color:#12352d;text-align:left;padding:6px 10px;border:1px solid #cfdcd6;font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
 td{border:1px solid #d9e4de;padding:6px 10px;vertical-align:middle;line-height:1.35;color:#1d352e}
 tbody tr:nth-child(even){background:#f8fbfa}
-.col-num{width:46px;text-align:center;color:#64748b}
-.col-role{width:190px;color:#0b5b49}
+.col-num{width:40px;text-align:center;color:#64748b}
+.col-role{width:155px;color:#0b5b49}
 .col-place{width:104px;text-align:center}
-.col-group{width:120px}
+.col-group{width:95px}
+.col-pct{width:140px;text-align:right;white-space:nowrap}
 .col-score{width:150px}
+.muted{color:#647870;font-size:9.5px;font-weight:400}
 .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;line-height:1.3}
 .badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
 .badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
@@ -431,7 +483,7 @@ export default function AdminPrizes() {
     [currentYear, points, records, year],
   )
 
-  const roleEntries = useMemo(() => getRoleEntries(members), [members])
+  const roleEntries = useMemo(() => getRoleEntries(members, records, year), [members, records, year])
   const { totalMeetings, winners: attendanceWinners } = useMemo(() => getAttendanceWinners(members, records, year), [members, records, year])
   const programWinners = useMemo(() => getProgramWinners(members, records, points, year), [members, records, points, year])
   const totalPrizes = roleEntries.length + attendanceWinners.length + PROGRAMS.reduce((sum, name) => sum + programWinners[name].length, 0)
@@ -467,7 +519,7 @@ export default function AdminPrizes() {
             <p className="eyebrow">Annual recognition</p>
             <h2 id="admin-prize-list-title" className="mt-1 text-2xl font-black">Prize list · {year}</h2>
             <p className="mt-1 max-w-3xl text-sm text-slate-500">
-              Automatic summary of all YDM office roles and the 1st &amp; 2nd place winners in Attendance, Bible Quiz, Bible Reference and Song Survey.
+              Includes Pastor (without attendance %), all YDM roles and active members with total attendance percentage, plus 1st &amp; 2nd place winners in Attendance, Bible Quiz, Bible Reference and Song Survey.
             </p>
           </div>
         </div>
@@ -495,7 +547,7 @@ export default function AdminPrizes() {
       ) : error ? null : (
         <>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <SummaryCard icon={<ShieldCheck size={17} />} label="YDM Roles" value={roleEntries.length} />
+            <SummaryCard icon={<ShieldCheck size={17} />} label="Roles & Members" value={roleEntries.length} />
             <SummaryCard icon={<CalendarCheck2 size={17} />} label="Attendance" value={attendanceWinners.length} />
             <SummaryCard icon={<BookOpen size={17} />} label="Bible Quiz" value={programWinners['Bible Quiz'].length} />
             <SummaryCard icon={<BookOpen size={17} />} label="Bible Reference" value={programWinners['Bible Reference'].length} />
@@ -505,20 +557,21 @@ export default function AdminPrizes() {
 
           <div className="mt-7 space-y-6">
             <PrizeTableCard
-              title="YDM Roles"
-              subtitle="All current ministry office holders and leadership roles"
+              title="YDM Roles & Active Members"
+              subtitle={`Pastor (without percentage) and all active YDM roles & members with total attendance percentage (${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'} in ${year})`}
               count={roleEntries.length}
               icon={<ShieldCheck size={18} />}
-              empty="No YDM role holders are saved yet."
-              ariaLabel="YDM roles prize list"
+              empty="No YDM roles or active members are saved yet."
+              ariaLabel="YDM roles and active members prize list"
             >
-              <table className="w-full min-w-[600px] text-left text-sm">
+              <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-[.1em] text-slate-500">
                   <tr>
                     <th className="w-14 px-4 py-3 text-center">#</th>
                     <th className="px-4 py-3">Role</th>
                     <th className="px-4 py-3">Member name</th>
                     <th className="px-4 py-3">Group</th>
+                    <th className="px-4 py-3 text-right">Attendance %</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -526,8 +579,18 @@ export default function AdminPrizes() {
                     <tr key={item.id}>
                       <td className="px-4 py-3 text-center font-semibold text-slate-400">{index + 1}</td>
                       <td className="px-4 py-3 font-bold text-emerald-900">{item.role}</td>
-                      <td className="px-4 py-3 font-bold text-slate-900">{item.member.name}</td>
-                      <td className="px-4 py-3 text-slate-600">{item.member.seniority || '—'}</td>
+                      <td className="px-4 py-3 font-bold text-slate-900">{item.name}</td>
+                      <td className="px-4 py-3 text-slate-600">{item.seniority || '—'}</td>
+                      <td className="px-4 py-3 text-right">
+                        {item.isPastor || item.percentage === null ? (
+                          <span className="text-slate-400">—</span>
+                        ) : (
+                          <span className="inline-flex items-baseline gap-1.5">
+                            <span className="font-black text-emerald-900">{formatPercentage(item.percentage)}</span>
+                            <span className="text-xs text-slate-500">({item.present}/{item.totalMeetings})</span>
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -606,7 +669,7 @@ export default function AdminPrizes() {
             <div>
               <p className="font-black text-slate-900">Download full prize list ({year})</p>
               <p className="mt-0.5 text-sm text-slate-600">
-                Includes {roleEntries.length} YDM role{roleEntries.length === 1 ? '' : 's'}, Attendance, Bible Quiz, Bible Reference and Song Survey (1st &amp; 2nd).
+                Includes {roleEntries.length} role &amp; active member entr{roleEntries.length === 1 ? 'y' : 'ies'} (with Pastor without %), Attendance, Bible Quiz, Bible Reference and Song Survey (1st &amp; 2nd).
               </p>
             </div>
             <button type="button" onClick={() => void handleDownloadPdf()} disabled={downloading || totalPrizes === 0} className="primary-btn shrink-0 disabled:cursor-not-allowed disabled:opacity-60">
