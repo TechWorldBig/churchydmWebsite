@@ -49,6 +49,7 @@ const normalizeRole = (role: string) =>
   role.trim().toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').replace(/^ydm\s+/u, '')
 
 const isPastorRole = (role: string) => normalizeRole(role) === 'pastor'
+const isKutties = (seniority: string) => seniority.trim().toLowerCase() === 'kutties'
 
 const roleSortIndex = (role: string) => {
   const normalized = normalizeRole(role)
@@ -129,7 +130,7 @@ function getAttendanceWinners(members: Member[], records: AttendanceRecord[], ye
   if (!totalMeetings) return { totalMeetings: 0, winners: [] }
 
   const ranked = members
-    .filter(member => !isPastorRole(member.role))
+    .filter(member => !isPastorRole(member.role) && !isKutties(member.seniority))
     .map(member => ({ member, present: presentFor(member.id) }))
     .filter(entry => entry.present > 0)
     .sort((a, b) => b.present - a.present || a.member.name.localeCompare(b.member.name) || a.member.id.localeCompare(b.member.id))
@@ -236,7 +237,7 @@ function buildPrizeListHtml(params: {
       emptyText: 'No YDM roles or active members recorded.',
     },
     {
-      title: 'Attendance · 1st & 2nd Prize',
+      title: 'Attendance · 1st & 2nd Prize (Excl. Kutties)',
       count: attendance.length,
       headers: [
         { label: 'Place', className: 'col-place' },
@@ -599,7 +600,7 @@ export default function AdminPrizes() {
 
             <PrizeTableCard
               title="Attendance · 1st & 2nd"
-              subtitle={`Top two attendance totals out of ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'} in ${year}`}
+              subtitle={`Top two attendance totals (excluding Kutties) out of ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'} in ${year}`}
               count={attendanceWinners.length}
               icon={<CalendarCheck2 size={18} />}
               empty={`No attendance records found for ${year}.`}
