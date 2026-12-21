@@ -92,7 +92,7 @@ function buildAttendanceIndex(records: AttendanceRecord[], year: string) {
 
 function getRoleEntries(members: Member[], records: AttendanceRecord[], year: string): RolePrizeEntry[] {
   const { totalMeetings, presentFor } = buildAttendanceIndex(records, year)
-  const entries: RolePrizeEntry[] = members.map(member => {
+  const entries: RolePrizeEntry[] = members.filter(member => !isYdmChild(member)).map(member => {
     const role = member.role.trim() || 'YDM Member'
     const isPastor = isPastorRole(role)
     const present = isPastor ? 0 : presentFor(member.id)
