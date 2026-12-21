@@ -36,3 +36,5 @@ export type WeeklyProgram = { id: string; date: string; serialNo: number; progra
 
 export type AnnualProgramRow = { serialNo: number; programName: string; memberName: string }
 export type AnnualProgram = { id: string; year: string; date: string; theme: string; themeVerse: string; rows: AnnualProgramRow[]; archivedAt?: string }
+
+export type Prize = { id: string; memberId: string; memberName: string; category: string; prizeName: string; place: string; date: string; note: string }

@@ -36,6 +36,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/certificates" element={<Admin section="certificates" />} />
+          <Route path="/admin/prizes" element={<Admin section="prizes" />} />
           <Route path="/admin/year-archive" element={<Admin section="archive" />} />
           <Route path="/admin/annual-program" element={<Admin section="annual-program" />} />
           <Route path="/admin/cake-cover" element={<Admin section="cake-cover" />} />

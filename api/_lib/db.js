@@ -58,6 +58,8 @@ export async function ensureSchema() {
     await sql`ALTER TABLE weekly_programs ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ`
     await sql`CREATE TABLE IF NOT EXISTS annual_programs (id TEXT PRIMARY KEY, year TEXT NOT NULL, program_date TEXT NOT NULL, theme TEXT NOT NULL, rows JSONB NOT NULL, archived_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`
     await sql`ALTER TABLE annual_programs ADD COLUMN IF NOT EXISTS theme_verse TEXT NOT NULL DEFAULT ''`
+    await sql`CREATE TABLE IF NOT EXISTS prizes (id TEXT PRIMARY KEY, member_id TEXT NOT NULL, member_name TEXT NOT NULL, category TEXT NOT NULL, prize_name TEXT NOT NULL, place TEXT NOT NULL DEFAULT '', prize_date TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`
+    await sql`CREATE INDEX IF NOT EXISTS prizes_date_created_idx ON prizes (prize_date DESC, created_at DESC)`
     await sql`
     CREATE TABLE IF NOT EXISTS system_metadata (
       key TEXT PRIMARY KEY,
@@ -189,6 +191,7 @@ export async function ensureSchema() {
       UNION SELECT LEFT(date, 4) FROM attendance WHERE LEFT(date, 4) <> ${activeYear}
       UNION SELECT LEFT(date, 4) FROM program_points WHERE LEFT(date, 4) <> ${activeYear}
       UNION SELECT LEFT(date, 4) FROM weekly_programs WHERE LEFT(date, 4) <> ${activeYear}
+      UNION SELECT LEFT(prize_date, 4) FROM prizes WHERE LEFT(prize_date, 4) <> ${activeYear}
     ) years WHERE year ~ '^[0-9]{4}$' AND year < ${activeYear}`
     for (const row of previousYears) {
       const year = String(row.year)
@@ -204,22 +207,29 @@ export async function ensureSchema() {
           await sql`UPDATE yeararchive SET payload=jsonb_set(payload, '{weekly}', COALESCE(payload->'weekly', '[]'::jsonb) || ${weeklyPayload}::jsonb) WHERE year=${year}`
           await sql`DELETE FROM weekly_programs WHERE LEFT(date,4)=${year}`
         }
+        const prizes = await sql`SELECT id,member_id AS "memberId",member_name AS "memberName",category,prize_name AS "prizeName",place,prize_date AS date,note FROM prizes WHERE LEFT(prize_date,4)=${year}`
+        if (prizes.length) {
+          await sql`UPDATE yeararchive SET payload=jsonb_set(payload, '{prizes}', COALESCE(payload->'prizes', '[]'::jsonb) || ${JSON.stringify(prizes)}::jsonb) WHERE year=${year}`
+          await sql`DELETE FROM prizes WHERE LEFT(prize_date,4)=${year}`
+        }
         continue
       }
-      const [members, attendance, points, weekly, attendanceUpdated] = await Promise.all([
+      const [members, attendance, points, weekly, prizes, attendanceUpdated] = await Promise.all([
         sql`SELECT id,name,role,email,phone,address,gender,seniority,date_of_birth AS "dateOfBirth",focus,photo,photo_name AS "photoName",active_year AS "activeYear" FROM members WHERE active_year=${year}`,
         sql`SELECT id,member_id AS "memberId",name,date,present,note FROM attendance WHERE LEFT(date,4)=${year}`,
         sql`SELECT id,member_id AS "memberId",name,program,seniority,date,questions_answered AS "questionsAnswered",score FROM program_points WHERE LEFT(date,4)=${year}`,
         sql`SELECT id,date,serial_no AS "serialNo",program_name AS "programName",member_id AS "memberId",member_name AS "memberName",archived_at AS "archivedAt" FROM weekly_programs WHERE LEFT(date,4)=${year}`,
+        sql`SELECT id,member_id AS "memberId",member_name AS "memberName",category,prize_name AS "prizeName",place,prize_date AS date,note FROM prizes WHERE LEFT(prize_date,4)=${year}`,
         sql`SELECT value FROM system_metadata WHERE key='attendance_last_updated'`,
       ])
       const lastUpdated = attendanceUpdated[0]?.value
       const attendanceLastUpdated = typeof lastUpdated === 'string' && lastUpdated.startsWith(year) ? lastUpdated : null
-      const payload = JSON.stringify({ year, members, attendance, points, weekly, attendanceLastUpdated, certificates: { source: 'attendance-and-program-points' }, cakeCover: { year } })
+      const payload = JSON.stringify({ year, members, attendance, points, weekly, prizes, attendanceLastUpdated, certificates: { source: 'attendance-and-program-points' }, cakeCover: { year } })
       await sql`INSERT INTO yeararchive (year,payload) VALUES (${year},${payload}::jsonb)`
       await sql`DELETE FROM attendance WHERE LEFT(date,4)=${year}`
       await sql`DELETE FROM program_points WHERE LEFT(date,4)=${year}`
       await sql`DELETE FROM weekly_programs WHERE LEFT(date,4)=${year}`
+      await sql`DELETE FROM prizes WHERE LEFT(prize_date,4)=${year}`
       await sql`DELETE FROM members WHERE active_year=${year}`
     }
   })().catch((error) => {
