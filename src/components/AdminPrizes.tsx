@@ -122,8 +122,17 @@ function getRoleEntries(members: Member[], records: AttendanceRecord[], year: st
     })
   }
 
+  const groupOrder = (entry: RolePrizeEntry) => {
+    if (entry.isPastor) return 0
+    const group = entry.seniority.trim().toLowerCase()
+    if (group === 'senior') return 1
+    if (group === 'junior') return 2
+    return 3
+  }
+
   return entries.sort((a, b) =>
-    roleSortIndex(a.role) - roleSortIndex(b.role)
+    groupOrder(a) - groupOrder(b)
+    || roleSortIndex(a.role) - roleSortIndex(b.role)
     || a.role.localeCompare(b.role)
     || ((b.percentage ?? -1) - (a.percentage ?? -1))
     || a.name.localeCompare(b.name),
@@ -855,12 +864,7 @@ export default function AdminPrizes() {
           </div>
 
           <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="font-black text-slate-900">Download full prize list ({year})</p>
-              <p className="mt-0.5 text-sm text-slate-600">
-                Includes {roleEntries.length} role &amp; active member entr{roleEntries.length === 1 ? 'y' : 'ies'} ({MIN_ACTIVE_ATTENDANCE_PCT}%+ &amp; Pastor without %), {belowThresholdEntries.length} below {MIN_ACTIVE_ATTENDANCE_PCT}%, Attendance, Bible Quiz, Bible Reference, Song Survey (1st &amp; 2nd) and {childrenEntries.length} YDM child{childrenEntries.length === 1 ? '' : 'ren'}.
-              </p>
-            </div>
+            <p className="font-black text-slate-900">Download full prize list ({year})</p>
             <button type="button" onClick={() => void handleDownloadPdf()} disabled={downloading || totalPrizes === 0} className="primary-btn shrink-0 disabled:cursor-not-allowed disabled:opacity-60">
               <Download size={17} /> {downloading ? 'Preparing PDF…' : 'Download PDF'}
             </button>
