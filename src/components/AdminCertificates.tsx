@@ -32,8 +32,10 @@ const certificateCss = `
 .ydm-cert-emblem,.ydm-cert-logo{position:absolute;top:3.8cqw;width:10cqw;height:10cqw;object-fit:contain}
 .ydm-cert-emblem{left:5.6cqw}
 .ydm-cert-logo{right:5.6cqw}
-.ydm-cert-ministry{margin:1.1cqw 0 0;color:#087f5b;font-size:2.55cqw;font-weight:700;letter-spacing:.02em;line-height:1.18;text-transform:uppercase}
-.ydm-cert-location{margin:1.15cqw 0 0;color:#087f5b;font:700 1.7cqw Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.ydm-cert-ministry{margin:1.05cqw 0 0;color:#087f5b;font-size:2.45cqw;font-weight:700;letter-spacing:.025em;line-height:1.18;text-transform:uppercase}
+.ydm-cert-movement{margin:.55cqw 0 0;color:#087f5b;font-size:1.85cqw;font-weight:700;letter-spacing:.08em;line-height:1.2;text-transform:uppercase}
+.ydm-cert-year{display:flex;align-items:center;justify-content:center;gap:1cqw;margin:.8cqw 0 0;color:#087f5b;font:700 1.45cqw Arial,sans-serif;letter-spacing:.18em}
+.ydm-cert-year::before,.ydm-cert-year::after{content:'';width:3.8cqw;height:1px;background:#b99746}
 .ydm-cert-praise{margin:2cqw 0 0;font-size:2.35cqw;font-weight:700;letter-spacing:.04em}
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
@@ -56,7 +58,7 @@ const certificateCss = `
 .ydm-certificate--leadership{border-color:#102a43;background:linear-gradient(135deg,#fcfaff 0%,#ede7f6 52%,#d8cbe9 100%);color:#392358;box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 0 12px rgba(252,250,255,.9),inset 0 0 0 13px #102a43}
 .ydm-certificate--leadership::before{border-color:#2e1a4d;box-shadow:inset 0 0 0 2px #d4af37,inset 0 0 0 7px rgba(252,250,255,.9);background:radial-gradient(ellipse 8cqw 6cqw at 0 0,rgba(57,35,88,.15),transparent 72%),radial-gradient(ellipse 8cqw 6cqw at 100% 0,rgba(57,35,88,.15),transparent 72%),radial-gradient(ellipse 8cqw 6cqw at 0 100%,rgba(57,35,88,.15),transparent 72%),radial-gradient(ellipse 8cqw 6cqw at 100% 100%,rgba(57,35,88,.15),transparent 72%)}
 .ydm-certificate--leadership::after{border-color:rgba(212,175,55,.78);background:linear-gradient(135deg,#392358 0 1.65cqw,#d4af37 1.7cqw 2.05cqw,transparent 2.1cqw) top left/7cqw 7cqw no-repeat,linear-gradient(225deg,#392358 0 1.65cqw,#d4af37 1.7cqw 2.05cqw,transparent 2.1cqw) top right/7cqw 7cqw no-repeat,linear-gradient(45deg,#392358 0 1.65cqw,#d4af37 1.7cqw 2.05cqw,transparent 2.1cqw) bottom left/7cqw 7cqw no-repeat,linear-gradient(315deg,#392358 0 1.65cqw,#d4af37 1.7cqw 2.05cqw,transparent 2.1cqw) bottom right/7cqw 7cqw no-repeat}
-.ydm-certificate--leadership .ydm-cert-ministry,.ydm-certificate--leadership .ydm-cert-location,.ydm-certificate--leadership .ydm-cert-reference,.ydm-certificate--leadership .ydm-cert-name,.ydm-certificate--leadership .ydm-cert-title{color:#392358}
+.ydm-certificate--leadership .ydm-cert-ministry,.ydm-certificate--leadership .ydm-cert-movement,.ydm-certificate--leadership .ydm-cert-year,.ydm-certificate--leadership .ydm-cert-reference,.ydm-certificate--leadership .ydm-cert-name,.ydm-certificate--leadership .ydm-cert-title{color:#392358}
 .ydm-certificate--leadership .ydm-cert-verse,.ydm-certificate--leadership .ydm-cert-intro{color:#5b4778}
 .ydm-certificate--leadership .ydm-cert-reason{color:#392358}
 .ydm-certificate--leadership .ydm-cert-ornament{color:#b99746}
@@ -71,7 +73,7 @@ export function certificateMarkup(award: CertificateAward) {
   const recipient = starCount
     ? `<div class="ydm-cert-name-row"><p class="ydm-cert-name">${escapeHtml(award.member.name)}</p>${certificateBadge(starCount as 1 | 2)}</div>`
     : `<p class="ydm-cert-name">${escapeHtml(award.member.name)}</p>`
-  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><p class="ydm-cert-praise">PRAISE THE LORD</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p><p class="ydm-cert-ministry">Jehovah Salvation Church Youth Divine Movement</p><p class="ydm-cert-location">Kollemcode ${escapeHtml(award.year)}</p><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"></header><div class="ydm-cert-main">${certificateOrnament}<h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p>${recipient}${certificateOrnament}<p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p></div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
+  return `<article class="ydm-certificate${themeClass}" aria-label="Certificate for ${escapeHtml(award.member.name)}"><header class="ydm-cert-top"><p class="ydm-cert-praise">PRAISE THE LORD</p><p class="ydm-cert-verse">“${verse}”</p><p class="ydm-cert-reference">Colossians 3:23</p><p class="ydm-cert-ministry">Jehovah Salvation Church Kollemcode</p><p class="ydm-cert-movement">Youth Divine Movement</p><p class="ydm-cert-year">${escapeHtml(award.year)}</p><img class="ydm-cert-emblem" src="${escapeHtml(churchEmblem)}" alt="Jehovah Salvation Church Kollemcode emblem"><img class="ydm-cert-logo" src="${escapeHtml(ydmLogo)}" alt="YDM logo"></header><div class="ydm-cert-main">${certificateOrnament}<h2 class="ydm-cert-title">Certificate</h2><p class="ydm-cert-intro">Proudly presented to</p>${recipient}${certificateOrnament}<p class="ydm-cert-reason">${escapeHtml(award.reason)}</p><p class="ydm-cert-detail">${escapeHtml(award.title)}</p></div><footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer></article>`
 }
 
 export function certificateDocument(award: CertificateAward) {

@@ -7,7 +7,9 @@ async function inspectCertificate(certificate: Locator, expectedStars: number, s
   await expect(certificate).toBeVisible()
   await expect(certificate.locator('.ydm-cert-ornament')).toHaveCount(2)
   await expect(certificate.locator('.ydm-cert-kicker')).toHaveCount(0)
-  await expect(certificate.locator('.ydm-cert-location')).toHaveText(`Kollemcode ${year}`)
+  await expect(certificate.locator('.ydm-cert-ministry')).toHaveText('Jehovah Salvation Church Kollemcode')
+  await expect(certificate.locator('.ydm-cert-movement')).toHaveText('Youth Divine Movement')
+  await expect(certificate.locator('.ydm-cert-year')).toHaveText(year)
   await expect(certificate.locator('.ydm-cert-badge')).toHaveCount(expectedStars ? 1 : 0)
   if (expectedStars) await expect(certificate.locator('.ydm-cert-badge')).toHaveAttribute('aria-label', `${expectedStars === 1 ? 'One' : 'Two'} star award badge`)
 
