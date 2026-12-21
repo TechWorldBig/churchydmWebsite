@@ -92,10 +92,10 @@ export const deleteWeeklyProgram = (id: string) => request<{ ok: boolean }>('/ap
 export const getAnnualPrograms = () => request<AnnualProgram[]>('/api/year-archive?annualPrograms=1')
 export const archiveAnnualProgram = (program: AnnualProgram) => request<{ ok: boolean }>('/api/year-archive', { method: 'POST', body: JSON.stringify({ annualProgram: program }) })
 export const deleteAnnualProgram = (id: string) => request<{ ok: boolean }>('/api/year-archive', { method: 'DELETE', body: JSON.stringify({ id }) })
-export const getPrizes = () => request<Prize[]>('/api/prizes')
-export const createPrize = (prize: Prize) => request<{ ok: boolean }>('/api/prizes', { method: 'POST', body: JSON.stringify(prize) })
-export const updatePrize = (prize: Prize) => request<{ ok: boolean }>('/api/prizes', { method: 'PUT', body: JSON.stringify(prize) })
-export const deletePrize = (id: string) => request<{ ok: boolean }>('/api/prizes', { method: 'DELETE', body: JSON.stringify({ id }) })
+export const getPrizes = () => request<Prize[]>('/api/year-archive?prizes=1')
+export const createPrize = (prize: Prize) => request<{ ok: boolean }>('/api/year-archive', { method: 'POST', body: JSON.stringify({ prize }) })
+export const updatePrize = (prize: Prize) => request<{ ok: boolean }>('/api/year-archive', { method: 'PUT', body: JSON.stringify({ prize }) })
+export const deletePrize = (id: string) => request<{ ok: boolean }>('/api/year-archive', { method: 'DELETE', body: JSON.stringify({ prizeId: id }) })
 export const askChurchAssistant = (question: string, name: string, language: 'en' | 'ta' | 'ml', history: AssistantTurn[]) => request<{ answer: string }>('/api/assistant', {
   method: 'POST',
   body: JSON.stringify({ question, name, language, history }),
