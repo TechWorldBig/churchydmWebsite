@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Award, BookOpen, CalendarCheck2, Download, Music, RefreshCw, ShieldCheck, Trophy, Users } from 'lucide-react'
+import { Award, BookOpen, CalendarCheck2, Download, Music, RefreshCw, ShieldCheck, Smile, Trophy, Users } from 'lucide-react'
 import { getAttendance, getMembers, getProgramPoints } from '../data/api'
 import { currentYearDateBounds } from '../data/dateBounds'
 import { getCertificateAwards } from '../data/certificates'
@@ -50,6 +50,10 @@ const normalizeRole = (role: string) =>
 
 const isPastorRole = (role: string) => normalizeRole(role) === 'pastor'
 const isKutties = (seniority: string) => seniority.trim().toLowerCase() === 'kutties'
+const isYdmChild = (member: Member) => {
+  const role = normalizeRole(member.role)
+  return role === 'child' || role === 'children' || role.includes('child') || isKutties(member.seniority)
+}
 
 const roleSortIndex = (role: string) => {
   const normalized = normalizeRole(role)
@@ -152,6 +156,12 @@ function getAttendanceWinners(members: Member[], records: AttendanceRecord[], ye
   return { totalMeetings, winners }
 }
 
+function getChildrenEntries(members: Member[]): Member[] {
+  return members
+    .filter(isYdmChild)
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
 function getProgramWinners(members: Member[], records: AttendanceRecord[], points: ProgramPoint[], year: string): Record<ProgramName, ProgramPrizeEntry[]> {
   const grouped: Record<ProgramName, ProgramPrizeEntry[]> = {
     'Bible Quiz': [],
@@ -207,10 +217,11 @@ function buildPrizeListHtml(params: {
   attendance: AttendancePrizeEntry[]
   totalMeetings: number
   programs: Record<ProgramName, ProgramPrizeEntry[]>
+  children: Member[]
 }) {
-  const { year, roles, attendance, totalMeetings, programs } = params
+  const { year, roles, attendance, totalMeetings, programs, children } = params
   const generatedOn = new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(new Date())
-  const totalCount = roles.length + attendance.length + PROGRAMS.reduce((sum, name) => sum + programs[name].length, 0)
+  const totalCount = roles.length + attendance.length + PROGRAMS.reduce((sum, name) => sum + programs[name].length, 0) + children.length
 
   const rankPill = (rank: 1 | 2) =>
     rank === 1
@@ -262,6 +273,19 @@ function buildPrizeListHtml(params: {
         `<tr><td class="col-place">${rankPill(item.rank)}</td><td><b>${escapeHtml(item.member.name)}</b></td><td class="col-group">${escapeHtml(item.level)}</td><td class="col-score"><b>${item.score}</b> point${item.score === 1 ? '' : 's'}</td></tr>`),
       emptyText: `No ${escapeHtml(name)} winners for ${escapeHtml(year)}.`,
     })),
+    {
+      title: 'YDM Children',
+      count: children.length,
+      headers: [
+        { label: '#', className: 'col-num' },
+        { label: 'Child Name' },
+        { label: 'Role', className: 'col-role' },
+        { label: 'Group', className: 'col-group' },
+      ],
+      rows: children.map((child, idx) =>
+        `<tr><td class="col-num">${idx + 1}</td><td><b>${escapeHtml(child.name)}</b></td><td class="col-role">${escapeHtml(child.role || 'YDM Child')}</td><td class="col-group">${escapeHtml(child.seniority || '—')}</td></tr>`),
+      emptyText: 'No YDM children recorded.',
+    },
   ]
 
   // Conservative pixel budgets inside a fixed 794x1122 A4 page (with padding + inner border + footer)
@@ -352,13 +376,14 @@ function buildPrizeListHtml(params: {
     </tr></table>
     <div class="gold-rule"></div>
     <h1>Annual Prize List &middot; ${escapeHtml(year)}</h1>
-    <p class="subtitle">Pastor, YDM Roles &amp; Active Members (Total Attendance %), Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference &amp; Song Survey &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
+    <p class="subtitle">Pastor, YDM Roles &amp; Active Members (Total Attendance %), Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference, Song Survey &amp; YDM Children &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
     <table class="summary"><tr>
       <td><b>${roles.length}</b><span>Roles &amp; Members</span></td>
       <td><b>${attendance.length}</b><span>Attendance</span></td>
       <td><b>${programs['Bible Quiz'].length}</b><span>Bible Quiz</span></td>
       <td><b>${programs['Bible Reference'].length}</b><span>Reference</span></td>
       <td><b>${programs['Song Survey'].length}</b><span>Song Survey</span></td>
+      <td><b>${children.length}</b><span>YDM Children</span></td>
       <td class="summary-total"><b>${totalCount}</b><span>Total</span></td>
     </tr></table>`
 
@@ -418,7 +443,7 @@ table.mini-header td{border:0;padding:0 0 6px;font-size:11px;color:#0b5b49;verti
 h1{margin:0 0 4px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;color:#071f19;line-height:1.2}
 .subtitle{margin:0 0 14px;text-align:center;font-size:11px;color:#526c62}
 table.summary{width:100%;border-collapse:collapse;margin:0 0 16px}
-table.summary td{width:16.66%;border:1px solid #c9ddd4;background:#f3f9f6;padding:9px 4px;text-align:center}
+table.summary td{width:14.28%;border:1px solid #c9ddd4;background:#f3f9f6;padding:9px 3px;text-align:center}
 table.summary td.summary-total{background:#fef9e7;border-color:#d4b25c}
 table.summary b{display:block;font-size:18px;font-weight:800;color:#071f19;line-height:1.1}
 table.summary span{display:block;margin-top:3px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#526c62}
@@ -487,7 +512,8 @@ export default function AdminPrizes() {
   const roleEntries = useMemo(() => getRoleEntries(members, records, year), [members, records, year])
   const { totalMeetings, winners: attendanceWinners } = useMemo(() => getAttendanceWinners(members, records, year), [members, records, year])
   const programWinners = useMemo(() => getProgramWinners(members, records, points, year), [members, records, points, year])
-  const totalPrizes = roleEntries.length + attendanceWinners.length + PROGRAMS.reduce((sum, name) => sum + programWinners[name].length, 0)
+  const childrenEntries = useMemo(() => getChildrenEntries(members), [members])
+  const totalPrizes = roleEntries.length + attendanceWinners.length + PROGRAMS.reduce((sum, name) => sum + programWinners[name].length, 0) + childrenEntries.length
 
   const handleDownloadPdf = async () => {
     if (downloading) return
@@ -500,6 +526,7 @@ export default function AdminPrizes() {
         attendance: attendanceWinners,
         totalMeetings,
         programs: programWinners,
+        children: childrenEntries,
       })
       await downloadHtmlPdf(html, `ydm-prize-list-${year}.pdf`, 'a4', '.page')
     } catch {
@@ -547,12 +574,13 @@ export default function AdminPrizes() {
         <p role="status" className="mt-8 text-sm text-slate-500">Loading prize list…</p>
       ) : error ? null : (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             <SummaryCard icon={<ShieldCheck size={17} />} label="Roles & Members" value={roleEntries.length} />
             <SummaryCard icon={<CalendarCheck2 size={17} />} label="Attendance" value={attendanceWinners.length} />
             <SummaryCard icon={<BookOpen size={17} />} label="Bible Quiz" value={programWinners['Bible Quiz'].length} />
             <SummaryCard icon={<BookOpen size={17} />} label="Bible Reference" value={programWinners['Bible Reference'].length} />
             <SummaryCard icon={<Music size={17} />} label="Song Survey" value={programWinners['Song Survey'].length} />
+            <SummaryCard icon={<Smile size={17} />} label="YDM Children" value={childrenEntries.length} />
             <SummaryCard icon={<Users size={17} />} label="Total Entries" value={totalPrizes} highlight />
           </div>
 
@@ -664,13 +692,43 @@ export default function AdminPrizes() {
                 </PrizeTableCard>
               )
             })}
+
+            <PrizeTableCard
+              title="YDM Children"
+              subtitle="List of all YDM children included at the end of the prize list PDF"
+              count={childrenEntries.length}
+              icon={<Smile size={18} />}
+              empty="No YDM children are saved yet."
+              ariaLabel="YDM children list"
+            >
+              <table className="w-full min-w-[600px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-[.1em] text-slate-500">
+                  <tr>
+                    <th className="w-14 px-4 py-3 text-center">#</th>
+                    <th className="px-4 py-3">Child name</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Group</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {childrenEntries.map((child, index) => (
+                    <tr key={child.id}>
+                      <td className="px-4 py-3 text-center font-semibold text-slate-400">{index + 1}</td>
+                      <td className="px-4 py-3 font-bold text-slate-900">{child.name}</td>
+                      <td className="px-4 py-3 font-semibold text-emerald-900">{child.role || 'YDM Child'}</td>
+                      <td className="px-4 py-3 text-slate-600">{child.seniority || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </PrizeTableCard>
           </div>
 
           <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-black text-slate-900">Download full prize list ({year})</p>
               <p className="mt-0.5 text-sm text-slate-600">
-                Includes {roleEntries.length} role &amp; active member entr{roleEntries.length === 1 ? 'y' : 'ies'} (with Pastor without %), Attendance, Bible Quiz, Bible Reference and Song Survey (1st &amp; 2nd).
+                Includes {roleEntries.length} role &amp; active member entr{roleEntries.length === 1 ? 'y' : 'ies'} (with Pastor without %), Attendance, Bible Quiz, Bible Reference, Song Survey (1st &amp; 2nd) and {childrenEntries.length} YDM child{childrenEntries.length === 1 ? '' : 'ren'}.
               </p>
             </div>
             <button type="button" onClick={() => void handleDownloadPdf()} disabled={downloading || totalPrizes === 0} className="primary-btn shrink-0 disabled:cursor-not-allowed disabled:opacity-60">
