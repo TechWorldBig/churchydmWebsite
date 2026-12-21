@@ -62,7 +62,7 @@ export function getCertificateAwards(members: Member[], records: AttendanceRecor
   }
   const appreciationAwards: CertificateAward[] = members.flatMap(member => {
     const normalizedRole = member.role.trim().toLowerCase().replace(/^ydm\s+/u, '')
-    if (!normalizedRole || normalizedRole === 'member' || normalizedRole === 'children' || normalizedRole.includes('children')) return []
+    if (!normalizedRole || normalizedRole === 'member' || normalizedRole === 'children' || normalizedRole.includes('children') || normalizedRole === 'elder' || normalizedRole.includes('elder')) return []
     return [{
       id: `appreciation-${year}-${member.id}`, member, kind: 'appreciation' as const,
       title: `Leadership & service appreciation · ${member.role}`, year,

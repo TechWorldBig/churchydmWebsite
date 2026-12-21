@@ -27,10 +27,11 @@ test('certificate eligibility requires every meeting and shares tied program pla
   expect(getCertificateAwards(members, [], [], year)).toEqual([])
 })
 
-test('leadership appreciation excludes YDM members and children', () => {
+test('leadership appreciation excludes YDM members, elders and children', () => {
   const awards = getCertificateAwards([
     member('president', 'Jayan', 'Senior', 'President'),
     member('advisor', 'Finny', 'Senior', 'Advisor'),
+    member('elder', 'Senior Elder', 'Senior', 'YDM Elder'),
     member('member', 'Regular Member', 'Junior'),
     member('child', 'YDM Child', 'Kutties', 'YDM Children'),
   ], [], [], year)
