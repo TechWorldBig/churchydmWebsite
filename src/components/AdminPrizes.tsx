@@ -304,76 +304,62 @@ function buildPrizeListHtml(params: {
     },
   ]
 
-  // Measured pixel budgets inside a fixed 794x1122 A4 page (1058px inner height after border + padding)
-  const FIRST_PAGE_BODY_MAX = 835
-  const NEXT_PAGE_BODY_MAX = 1000
-  const HEADER_AND_THEAD_H = 46
-  const ROW_H = 24
-  const EMPTY_H = 30
-  const BLOCK_GAP = 8
-  const SIGNATURE_H = 48
+  const PDF_STYLES = `
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#142f28}
+.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:20px 28px 46px}
+.inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid #d4b25c;pointer-events:none}
+.accent-bar{height:4px;background:#0b5b49;margin:0 0 10px}
+.page-content{position:relative}
+table.letterhead{width:100%;border-collapse:collapse;border:0}
+table.letterhead td{border:0;padding:0;vertical-align:middle}
+.lh-logo{width:70px;text-align:left}
+.lh-right{text-align:right}
+.lh-logo img{width:60px;height:60px;object-fit:contain;display:inline-block}
+.lh-center{text-align:center;padding:0 10px}
+.praise{font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
+.church{margin-top:3px;font-family:Georgia,"Times New Roman",serif;font-size:18.5px;font-weight:700;color:#071f19;line-height:1.18}
+.ministry{margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#0b5b49}
+table.mini-header{width:100%;border-collapse:collapse;border:0;margin-bottom:2px}
+table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:#0b5b49;vertical-align:middle}
+.mini-right{text-align:right;color:#647870 !important;font-size:9.5px !important;width:240px}
+.gold-rule{height:2px;background:#d4b25c;margin:7px 0 9px}
+h1{margin:0 0 3px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:#071f19;line-height:1.18}
+.subtitle{margin:0 0 10px;text-align:center;font-size:10px;line-height:1.35;color:#526c62}
+table.summary{width:100%;border-collapse:collapse;margin:0 0 12px}
+table.summary td{width:12.5%;border:1px solid #c9ddd4;background:#f3f9f6;padding:6px 2px;text-align:center}
+table.summary td.summary-total{background:#fef9e7;border-color:#d4b25c}
+table.summary b{display:block;font-size:16px;font-weight:800;color:#071f19;line-height:1.1}
+table.summary span{display:block;margin-top:2px;font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.35px;color:#526c62}
+.block{margin-bottom:8px}
+.block-head{display:table;width:100%;background:#071f19;color:#ffffff;padding:5px 10px;border-bottom:2px solid #d4b25c}
+.block-title{display:table-cell;vertical-align:middle;font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;line-height:1.2}
+.block-count{display:table-cell;vertical-align:middle;text-align:right;width:44px;font-size:9.5px;font-weight:800;color:#f3d27a}
+table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
+th{background:#edf5f1;color:#12352d;text-align:left;padding:3px 8px 5px;border:1px solid #cfdcd6;font-size:8.5px;font-weight:800;letter-spacing:.55px;text-transform:uppercase;line-height:1.2}
+td{border:1px solid #d9e4de;padding:3px 8px 5px;vertical-align:middle;line-height:1.25;color:#1d352e;word-wrap:break-word}
+tbody tr:nth-child(even){background:#f8fbfa}
+.col-num{width:38px;text-align:center;color:#64748b}
+.col-role{width:155px;color:#0b5b49}
+.col-place{width:100px;text-align:center}
+.col-group{width:95px}
+.col-pct{width:138px;text-align:right;white-space:nowrap}
+.col-score{width:146px}
+.muted{color:#647870;font-size:9px;font-weight:400}
+.badge{display:inline-block;padding:1.5px 7px 2.5px;border-radius:4px;font-size:8.5px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;line-height:1.25}
+.badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
+.badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
+.empty{text-align:center;color:#64748b;font-style:italic;padding:8px}
+table.signatures{width:100%;border-collapse:collapse;margin-top:24px}
+table.signatures td{border:0;padding:0;text-align:center;width:40%}
+table.signatures td.sig-gap{width:20%}
+.sig-line{border-top:1.5px solid #0b5b49;padding-top:6px;font-size:10.5px;font-weight:700;color:#12352d;letter-spacing:.4px}
+table.page-footer{position:absolute;bottom:18px;left:28px;right:28px;width:734px;border-collapse:collapse;border-top:1px solid #d5e2dc}
+table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;letter-spacing:.2px}
+.pf-right{text-align:right;font-weight:700;color:#0b5b49 !important;width:90px}
+`
 
-  const renderBlock = (section: PdfSection, rowsSlice: string[], continued: boolean) => {
-    const head = section.headers.map(h => `<th${h.className ? ` class="${h.className}"` : ''}>${escapeHtml(h.label)}</th>`).join('')
-    const body = rowsSlice.length
-      ? rowsSlice.join('')
-      : `<tr><td colspan="${section.headers.length}" class="empty">${section.emptyText}</td></tr>`
-    const suffix = continued ? ' (continued)' : ''
-    return `<section class="block"><div class="block-head"><span class="block-title">${escapeHtml(section.title)}${suffix}</span><span class="block-count">${section.count}</span></div><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></section>`
-  }
-
-  const pageChunks: string[][] = [[]]
-  let usedHeight = 0
-  const pageMax = (index: number) => (index === 0 ? FIRST_PAGE_BODY_MAX : NEXT_PAGE_BODY_MAX)
-
-  const pushNewPage = () => {
-    pageChunks.push([])
-    usedHeight = 0
-  }
-
-  for (const section of sections) {
-    const currentIdx = () => pageChunks.length - 1
-    if (!section.rows.length) {
-      const needed = HEADER_AND_THEAD_H + EMPTY_H + BLOCK_GAP
-      if (pageChunks[currentIdx()].length > 0 && usedHeight + needed > pageMax(currentIdx())) {
-        pushNewPage()
-      }
-      pageChunks[currentIdx()].push(renderBlock(section, [], false))
-      usedHeight += needed
-      continue
-    }
-
-    // Fill every page continuously with zero unnecessary gaps; never leave an orphaned header without a row
-    let offset = 0
-    while (offset < section.rows.length) {
-      const idx = currentIdx()
-      const remaining = pageMax(idx) - usedHeight
-      const maxRowsHere = Math.floor((remaining - HEADER_AND_THEAD_H - BLOCK_GAP) / ROW_H)
-
-      if (maxRowsHere < 1 && pageChunks[idx].length > 0) {
-        pushNewPage()
-        continue
-      }
-
-      const take = Math.max(1, Math.min(section.rows.length - offset, maxRowsHere || 1))
-      const slice = section.rows.slice(offset, offset + take)
-      pageChunks[currentIdx()].push(renderBlock(section, slice, offset > 0))
-      usedHeight += HEADER_AND_THEAD_H + slice.length * ROW_H + BLOCK_GAP
-      offset += take
-
-      if (offset < section.rows.length) {
-        pushNewPage()
-      }
-    }
-  }
-
-  // Ensure signature block fits cleanly on the final page
-  const lastIdx = pageChunks.length - 1
-  if (usedHeight + SIGNATURE_H > pageMax(lastIdx)) {
-    pushNewPage()
-  }
-
-  const totalPages = pageChunks.length
   const fullHeader = `
     <div class="accent-bar"></div>
     <table class="letterhead"><tr>
@@ -414,6 +400,143 @@ function buildPrizeListHtml(params: {
       <td><div class="sig-line">Church Pastor</div></td>
     </tr></table>`
 
+  const renderBlock = (section: PdfSection, rowsSlice: string[], continued: boolean) => {
+    const head = section.headers.map(h => `<th${h.className ? ` class="${h.className}"` : ''}>${escapeHtml(h.label)}</th>`).join('')
+    const body = rowsSlice.length
+      ? rowsSlice.join('')
+      : `<tr><td colspan="${section.headers.length}" class="empty">${section.emptyText}</td></tr>`
+    const suffix = continued ? ' (continued)' : ''
+    return `<section class="block"><div class="block-head"><span class="block-title">${escapeHtml(section.title)}${suffix}</span><span class="block-count">${section.count}</span></div><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></section>`
+  }
+
+  // Measure real rendered pixel heights in a hidden 794px iframe so every page fills cleanly without gaps
+  const BLOCK_GAP = 8
+  const SAFETY_PX = 8
+  const INNER_PAGE_H = 1122 - 4 - 20 - 46 // height - top/bottom borders - top/bottom padding
+  let firstPageMax = 840
+  let nextPageMax = 995
+  let signatureHeight = 52
+  const sectionMeasures = sections.map(section => ({
+    chromeH: 48,
+    emptyH: 30,
+    rowHeights: section.rows.map(() => 22),
+  }))
+
+  const frame = document.createElement('iframe')
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1122px;border:0;opacity:0;pointer-events:none'
+  document.body.appendChild(frame)
+  try {
+    const doc = frame.contentDocument
+    if (doc) {
+      const blocksMarkup = sections.map((section, idx) =>
+        `<div data-m-sec="${idx}">${renderBlock(section, section.rows, false)}</div>`).join('')
+      doc.open()
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="full" style="display:flow-root">${fullHeader}</div><div data-m="mini" style="display:flow-root">${miniHeader}</div>${blocksMarkup}<div data-m="sig" style="display:flow-root">${signatures}</div></div></div></body></html>`)
+      doc.close()
+
+      const measureOuter = (el: Element | null) => {
+        if (!el) return 0
+        const rect = el.getBoundingClientRect()
+        const style = doc.defaultView?.getComputedStyle(el)
+        const mt = parseFloat(style?.marginTop || '0') || 0
+        const mb = parseFloat(style?.marginBottom || '0') || 0
+        return rect.height + mt + mb
+      }
+
+      const fullEl = doc.querySelector('[data-m="full"]')
+      const miniEl = doc.querySelector('[data-m="mini"]')
+      const sigEl = doc.querySelector('[data-m="sig"]')
+
+      const fullH = Math.ceil(measureOuter(fullEl))
+      const miniH = Math.ceil(measureOuter(miniEl))
+      if (fullH > 0) firstPageMax = INNER_PAGE_H - fullH - SAFETY_PX
+      if (miniH > 0) nextPageMax = INNER_PAGE_H - miniH - SAFETY_PX
+      const sigH = Math.ceil(measureOuter(sigEl))
+      if (sigH > 0) signatureHeight = sigH
+
+      sections.forEach((section, idx) => {
+        const wrapper = doc.querySelector(`[data-m-sec="${idx}"]`)
+        if (!wrapper) return
+        const headH = wrapper.querySelector('.block-head')?.getBoundingClientRect().height || 26
+        const theadH = wrapper.querySelector('thead')?.getBoundingClientRect().height || 22
+        const rows = [...wrapper.querySelectorAll('tbody tr')]
+        sectionMeasures[idx] = {
+          chromeH: Math.ceil(headH + theadH) + 1,
+          emptyH: Math.ceil(rows[0]?.getBoundingClientRect().height || 30),
+          rowHeights: section.rows.length
+            ? rows.map(row => Math.ceil(row.getBoundingClientRect().height))
+            : [],
+        }
+      })
+    }
+  } finally {
+    frame.remove()
+  }
+
+  const pageChunks: string[][] = [[]]
+  let usedHeight = 0
+  const pageMax = (index: number) => (index === 0 ? firstPageMax : nextPageMax)
+
+  const pushNewPage = () => {
+    pageChunks.push([])
+    usedHeight = 0
+  }
+
+  sections.forEach((section, secIdx) => {
+    const measure = sectionMeasures[secIdx]
+    const currentIdx = () => pageChunks.length - 1
+
+    if (!section.rows.length) {
+      const needed = measure.chromeH + measure.emptyH + BLOCK_GAP
+      if (pageChunks[currentIdx()].length > 0 && usedHeight + needed > pageMax(currentIdx())) {
+        pushNewPage()
+      }
+      pageChunks[currentIdx()].push(renderBlock(section, [], false))
+      usedHeight += needed
+      return
+    }
+
+    let offset = 0
+    while (offset < section.rows.length) {
+      const idx = currentIdx()
+      const maxH = pageMax(idx)
+      let blockH = measure.chromeH + BLOCK_GAP
+      let end = offset
+
+      while (end < section.rows.length) {
+        const nextRowH = measure.rowHeights[end]
+        if (usedHeight + blockH + nextRowH > maxH) break
+        blockH += nextRowH
+        end += 1
+      }
+
+      if (end === offset) {
+        if (pageChunks[idx].length > 0) {
+          pushNewPage()
+          continue
+        }
+        // Always place at least one row on an empty page
+        blockH += measure.rowHeights[end]
+        end += 1
+      }
+
+      pageChunks[idx].push(renderBlock(section, section.rows.slice(offset, end), offset > 0))
+      usedHeight += blockH
+      offset = end
+
+      if (offset < section.rows.length) {
+        pushNewPage()
+      }
+    }
+  })
+
+  // Ensure signature block fits cleanly on the final page
+  if (usedHeight + signatureHeight > pageMax(pageChunks.length - 1)) {
+    pushNewPage()
+  }
+
+  const totalPages = pageChunks.length
   const pagesHtml = pageChunks.map((blocks, index) => {
     const isFirst = index === 0
     const isLast = index === totalPages - 1
@@ -431,61 +554,7 @@ function buildPrizeListHtml(params: {
     </article>`
   }).join('')
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
-@page{size:A4 portrait;margin:0}
-*{box-sizing:border-box}
-body{margin:0;padding:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#142f28}
-.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:20px 30px 40px}
-.inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid #d4b25c;pointer-events:none}
-.accent-bar{height:4px;background:#0b5b49;margin:0 0 10px}
-.page-content{position:relative}
-table.letterhead{width:100%;border-collapse:collapse;border:0}
-table.letterhead td{border:0;padding:0;vertical-align:middle}
-.lh-logo{width:70px;text-align:left}
-.lh-right{text-align:right}
-.lh-logo img{width:60px;height:60px;object-fit:contain;display:inline-block}
-.lh-center{text-align:center;padding:0 10px}
-.praise{font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
-.church{margin-top:3px;font-family:Georgia,"Times New Roman",serif;font-size:18.5px;font-weight:700;color:#071f19;line-height:1.18}
-.ministry{margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#0b5b49}
-table.mini-header{width:100%;border-collapse:collapse;border:0;margin-bottom:2px}
-table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:#0b5b49;vertical-align:middle}
-.mini-right{text-align:right;color:#647870 !important;font-size:9.5px !important;width:240px}
-.gold-rule{height:2px;background:#d4b25c;margin:7px 0 9px}
-h1{margin:0 0 3px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:#071f19;line-height:1.18}
-.subtitle{margin:0 0 10px;text-align:center;font-size:10px;line-height:1.35;color:#526c62}
-table.summary{width:100%;border-collapse:collapse;margin:0 0 12px}
-table.summary td{width:12.5%;border:1px solid #c9ddd4;background:#f3f9f6;padding:6px 2px;text-align:center}
-table.summary td.summary-total{background:#fef9e7;border-color:#d4b25c}
-table.summary b{display:block;font-size:16px;font-weight:800;color:#071f19;line-height:1.1}
-table.summary span{display:block;margin-top:2px;font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.35px;color:#526c62}
-.block{margin-bottom:8px}
-.block-head{display:table;width:100%;background:#071f19;color:#ffffff;padding:5px 10px;border-bottom:2px solid #d4b25c}
-.block-title{display:table-cell;vertical-align:middle;font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;line-height:1.2}
-.block-count{display:table-cell;vertical-align:middle;text-align:right;width:44px;font-size:9.5px;font-weight:800;color:#f3d27a}
-table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
-th{background:#edf5f1;color:#12352d;text-align:left;padding:3.5px 8px;border:1px solid #cfdcd6;font-size:8.5px;font-weight:800;letter-spacing:.55px;text-transform:uppercase;line-height:1.2}
-td{border:1px solid #d9e4de;padding:3.5px 8px;vertical-align:middle;line-height:1.25;color:#1d352e;word-wrap:break-word}
-tbody tr:nth-child(even){background:#f8fbfa}
-.col-num{width:38px;text-align:center;color:#64748b}
-.col-role{width:155px;color:#0b5b49}
-.col-place{width:100px;text-align:center}
-.col-group{width:95px}
-.col-pct{width:138px;text-align:right;white-space:nowrap}
-.col-score{width:146px}
-.muted{color:#647870;font-size:9px;font-weight:400}
-.badge{display:inline-block;padding:1.5px 7px;border-radius:4px;font-size:8.5px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;line-height:1.25}
-.badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
-.badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
-.empty{text-align:center;color:#64748b;font-style:italic;padding:9px}
-table.signatures{width:100%;border-collapse:collapse;margin-top:24px}
-table.signatures td{border:0;padding:0;text-align:center;width:40%}
-table.signatures td.sig-gap{width:20%}
-.sig-line{border-top:1.5px solid #0b5b49;padding-top:6px;font-size:10.5px;font-weight:700;color:#12352d;letter-spacing:.4px}
-table.page-footer{position:absolute;bottom:12px;left:30px;right:30px;width:730px;border-collapse:collapse;border-top:1px solid #d5e2dc}
-table.page-footer td{border:0;padding:5px 0 0;font-size:8.5px;color:#647870;letter-spacing:.2px}
-.pf-right{text-align:right;font-weight:700;color:#0b5b49 !important;width:90px}
-</style></head><body>${pagesHtml}</body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body>${pagesHtml}</body></html>`
 }
 
 export default function AdminPrizes() {
