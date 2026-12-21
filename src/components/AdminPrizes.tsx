@@ -304,14 +304,14 @@ function buildPrizeListHtml(params: {
     },
   ]
 
-  // Conservative pixel budgets inside a fixed 794x1122 A4 page (with padding + inner border + footer)
-  const FIRST_PAGE_BODY_MAX = 720
-  const NEXT_PAGE_BODY_MAX = 910
-  const HEADER_AND_THEAD_H = 72
-  const ROW_H = 34
-  const EMPTY_H = 44
-  const BLOCK_GAP = 18
-  const SIGNATURE_H = 92
+  // Measured pixel budgets inside a fixed 794x1122 A4 page (1058px inner height after border + padding)
+  const FIRST_PAGE_BODY_MAX = 835
+  const NEXT_PAGE_BODY_MAX = 1000
+  const HEADER_AND_THEAD_H = 46
+  const ROW_H = 24
+  const EMPTY_H = 30
+  const BLOCK_GAP = 8
+  const SIGNATURE_H = 48
 
   const renderBlock = (section: PdfSection, rowsSlice: string[], continued: boolean) => {
     const head = section.headers.map(h => `<th${h.className ? ` class="${h.className}"` : ''}>${escapeHtml(h.label)}</th>`).join('')
@@ -343,12 +343,7 @@ function buildPrizeListHtml(params: {
       continue
     }
 
-    const fullNeeded = HEADER_AND_THEAD_H + section.rows.length * ROW_H + BLOCK_GAP
-    // Prefer keeping a whole section together on the next page if it fits there
-    if (pageChunks[currentIdx()].length > 0 && usedHeight + fullNeeded > pageMax(currentIdx()) && fullNeeded <= NEXT_PAGE_BODY_MAX) {
-      pushNewPage()
-    }
-
+    // Fill every page continuously with zero unnecessary gaps; never leave an orphaned header without a row
     let offset = 0
     while (offset < section.rows.length) {
       const idx = currentIdx()
@@ -440,55 +435,55 @@ function buildPrizeListHtml(params: {
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
 body{margin:0;padding:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#142f28}
-.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:24px 32px 46px}
+.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:20px 30px 40px}
 .inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid #d4b25c;pointer-events:none}
-.accent-bar{height:4px;background:#0b5b49;margin:0 0 14px}
+.accent-bar{height:4px;background:#0b5b49;margin:0 0 10px}
 .page-content{position:relative}
 table.letterhead{width:100%;border-collapse:collapse;border:0}
 table.letterhead td{border:0;padding:0;vertical-align:middle}
-.lh-logo{width:78px;text-align:left}
+.lh-logo{width:70px;text-align:left}
 .lh-right{text-align:right}
-.lh-logo img{width:66px;height:66px;object-fit:contain;display:inline-block}
+.lh-logo img{width:60px;height:60px;object-fit:contain;display:inline-block}
 .lh-center{text-align:center;padding:0 10px}
-.praise{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
-.church{margin-top:4px;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:700;color:#071f19;line-height:1.2}
-.ministry{margin-top:3px;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#0b5b49}
-table.mini-header{width:100%;border-collapse:collapse;border:0;margin-bottom:4px}
-table.mini-header td{border:0;padding:0 0 6px;font-size:11px;color:#0b5b49;vertical-align:middle}
-.mini-right{text-align:right;color:#647870 !important;font-size:10px !important}
-.gold-rule{height:2px;background:#d4b25c;margin:10px 0 12px}
-h1{margin:0 0 4px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;color:#071f19;line-height:1.2}
-.subtitle{margin:0 0 14px;text-align:center;font-size:11px;color:#526c62}
-table.summary{width:100%;border-collapse:collapse;margin:0 0 16px}
-table.summary td{width:12.5%;border:1px solid #c9ddd4;background:#f3f9f6;padding:8px 2px;text-align:center}
+.praise{font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
+.church{margin-top:3px;font-family:Georgia,"Times New Roman",serif;font-size:18.5px;font-weight:700;color:#071f19;line-height:1.18}
+.ministry{margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#0b5b49}
+table.mini-header{width:100%;border-collapse:collapse;border:0;margin-bottom:2px}
+table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:#0b5b49;vertical-align:middle}
+.mini-right{text-align:right;color:#647870 !important;font-size:9.5px !important;width:240px}
+.gold-rule{height:2px;background:#d4b25c;margin:7px 0 9px}
+h1{margin:0 0 3px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:#071f19;line-height:1.18}
+.subtitle{margin:0 0 10px;text-align:center;font-size:10px;line-height:1.35;color:#526c62}
+table.summary{width:100%;border-collapse:collapse;margin:0 0 12px}
+table.summary td{width:12.5%;border:1px solid #c9ddd4;background:#f3f9f6;padding:6px 2px;text-align:center}
 table.summary td.summary-total{background:#fef9e7;border-color:#d4b25c}
-table.summary b{display:block;font-size:17px;font-weight:800;color:#071f19;line-height:1.1}
-table.summary span{display:block;margin-top:3px;font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#526c62}
-.block{margin-bottom:16px}
-.block-head{display:table;width:100%;background:#071f19;color:#ffffff;padding:7px 12px;border-bottom:2px solid #d4b25c}
-.block-title{display:table-cell;vertical-align:middle;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
-.block-count{display:table-cell;vertical-align:middle;text-align:right;width:44px;font-size:10px;font-weight:800;color:#f3d27a}
-table{width:100%;border-collapse:collapse;font-size:11px}
-th{background:#edf5f1;color:#12352d;text-align:left;padding:6px 10px;border:1px solid #cfdcd6;font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
-td{border:1px solid #d9e4de;padding:6px 10px;vertical-align:middle;line-height:1.35;color:#1d352e}
+table.summary b{display:block;font-size:16px;font-weight:800;color:#071f19;line-height:1.1}
+table.summary span{display:block;margin-top:2px;font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.35px;color:#526c62}
+.block{margin-bottom:8px}
+.block-head{display:table;width:100%;background:#071f19;color:#ffffff;padding:5px 10px;border-bottom:2px solid #d4b25c}
+.block-title{display:table-cell;vertical-align:middle;font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;line-height:1.2}
+.block-count{display:table-cell;vertical-align:middle;text-align:right;width:44px;font-size:9.5px;font-weight:800;color:#f3d27a}
+table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed}
+th{background:#edf5f1;color:#12352d;text-align:left;padding:3.5px 8px;border:1px solid #cfdcd6;font-size:8.5px;font-weight:800;letter-spacing:.55px;text-transform:uppercase;line-height:1.2}
+td{border:1px solid #d9e4de;padding:3.5px 8px;vertical-align:middle;line-height:1.25;color:#1d352e;word-wrap:break-word}
 tbody tr:nth-child(even){background:#f8fbfa}
-.col-num{width:40px;text-align:center;color:#64748b}
+.col-num{width:38px;text-align:center;color:#64748b}
 .col-role{width:155px;color:#0b5b49}
-.col-place{width:104px;text-align:center}
+.col-place{width:100px;text-align:center}
 .col-group{width:95px}
-.col-pct{width:140px;text-align:right;white-space:nowrap}
-.col-score{width:150px}
-.muted{color:#647870;font-size:9.5px;font-weight:400}
-.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;line-height:1.3}
+.col-pct{width:138px;text-align:right;white-space:nowrap}
+.col-score{width:146px}
+.muted{color:#647870;font-size:9px;font-weight:400}
+.badge{display:inline-block;padding:1.5px 7px;border-radius:4px;font-size:8.5px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;line-height:1.25}
 .badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
 .badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
-.empty{text-align:center;color:#64748b;font-style:italic;padding:12px}
-table.signatures{width:100%;border-collapse:collapse;margin-top:46px}
+.empty{text-align:center;color:#64748b;font-style:italic;padding:9px}
+table.signatures{width:100%;border-collapse:collapse;margin-top:24px}
 table.signatures td{border:0;padding:0;text-align:center;width:40%}
 table.signatures td.sig-gap{width:20%}
-.sig-line{border-top:1.5px solid #0b5b49;padding-top:7px;font-size:11px;font-weight:700;color:#12352d;letter-spacing:.4px}
-table.page-footer{position:absolute;bottom:14px;left:32px;right:32px;width:726px;border-collapse:collapse;border-top:1px solid #d5e2dc}
-table.page-footer td{border:0;padding:7px 0 0;font-size:9px;color:#647870;letter-spacing:.2px}
+.sig-line{border-top:1.5px solid #0b5b49;padding-top:6px;font-size:10.5px;font-weight:700;color:#12352d;letter-spacing:.4px}
+table.page-footer{position:absolute;bottom:12px;left:30px;right:30px;width:730px;border-collapse:collapse;border-top:1px solid #d5e2dc}
+table.page-footer td{border:0;padding:5px 0 0;font-size:8.5px;color:#647870;letter-spacing:.2px}
 .pf-right{text-align:right;font-weight:700;color:#0b5b49 !important;width:90px}
 </style></head><body>${pagesHtml}</body></html>`
 }
