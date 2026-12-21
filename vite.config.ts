@@ -1,7 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { blaVitePlugin } from 'bla-agents/bundler'
 
 import assistantHandler from './api/assistant.ts'
 const databaseApiPaths = new Set(['/api/members', '/api/attendance', '/api/gallery', '/api/updated', '/api/auth', '/api/year-archive'])
@@ -64,11 +63,6 @@ export default defineConfig(({ mode }) => {
       localAssistantApi(),
       react(),
       tailwindcss(),
-      mode === 'production' && blaVitePlugin({
-        intensity: 'maximum',
-        honeySourceMap: true,
-        failBuildOnError: true,
-      }),
     ],
     server: { port: 5173, host: true },
   }
