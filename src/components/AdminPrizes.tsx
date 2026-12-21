@@ -7,6 +7,8 @@ import { ydmRoleCategories } from '../data/memberRoles'
 import { downloadHtmlPdf } from '../data/pdf'
 import { formatPercentage } from '../data/programPoints'
 import type { AttendanceRecord, Member, ProgramPoint } from '../data/memberStore'
+import churchEmblem from '../assets/jsc-kollemcode-emblem-transparent.png'
+import ydmLogo from '../assets/jsc-ydm-logo-certificate.png'
 
 const PROGRAMS = ['Bible Quiz', 'Bible Reference', 'Song Survey'] as const
 type ProgramName = typeof PROGRAMS[number]
@@ -145,6 +147,14 @@ function placeBadge(rank: 1 | 2) {
     : <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-black text-slate-700"><Award size={12} /> 2nd</span>
 }
 
+type PdfSection = {
+  title: string
+  count: number
+  headers: Array<{ label: string; className?: string }>
+  rows: string[]
+  emptyText: string
+}
+
 function buildPrizeListHtml(params: {
   year: string
   roles: RolePrizeEntry[]
@@ -161,72 +171,231 @@ function buildPrizeListHtml(params: {
       ? '<span class="badge first">1st Prize</span>'
       : '<span class="badge second">2nd Prize</span>'
 
-  const roleRows = roles.length
-    ? roles.map((item, idx) => `<tr><td class="num">${idx + 1}</td><td><b>${escapeHtml(item.role)}</b></td><td>${escapeHtml(item.member.name)}</td><td>${escapeHtml(item.member.seniority || '—')}</td></tr>`).join('')
-    : '<tr><td colspan="4" class="empty">No YDM role holders recorded.</td></tr>'
+  const sections: PdfSection[] = [
+    {
+      title: 'YDM Roles',
+      count: roles.length,
+      headers: [
+        { label: '#', className: 'col-num' },
+        { label: 'Role', className: 'col-role' },
+        { label: 'Member Name' },
+        { label: 'Group', className: 'col-group' },
+      ],
+      rows: roles.map((item, idx) =>
+        `<tr><td class="col-num">${idx + 1}</td><td class="col-role"><b>${escapeHtml(item.role)}</b></td><td>${escapeHtml(item.member.name)}</td><td class="col-group">${escapeHtml(item.member.seniority || '—')}</td></tr>`),
+      emptyText: 'No YDM role holders recorded.',
+    },
+    {
+      title: 'Attendance · 1st & 2nd Prize',
+      count: attendance.length,
+      headers: [
+        { label: 'Place', className: 'col-place' },
+        { label: 'Member Name' },
+        { label: 'Group', className: 'col-group' },
+        { label: 'Attendance', className: 'col-score' },
+      ],
+      rows: attendance.map(item =>
+        `<tr><td class="col-place">${rankPill(item.rank)}</td><td><b>${escapeHtml(item.member.name)}</b></td><td class="col-group">${escapeHtml(item.member.seniority || '—')}</td><td class="col-score">${item.present} / ${item.totalMeetings} (${formatPercentage(item.percentage)})</td></tr>`),
+      emptyText: `No attendance records found for ${escapeHtml(year)}.`,
+    },
+    ...PROGRAMS.map(name => ({
+      title: `${name} · 1st & 2nd Prize`,
+      count: programs[name].length,
+      headers: [
+        { label: 'Place', className: 'col-place' },
+        { label: 'Member Name' },
+        { label: 'Group', className: 'col-group' },
+        { label: 'Points', className: 'col-score' },
+      ],
+      rows: programs[name].map(item =>
+        `<tr><td class="col-place">${rankPill(item.rank)}</td><td><b>${escapeHtml(item.member.name)}</b></td><td class="col-group">${escapeHtml(item.level)}</td><td class="col-score"><b>${item.score}</b> point${item.score === 1 ? '' : 's'}</td></tr>`),
+      emptyText: `No ${escapeHtml(name)} winners for ${escapeHtml(year)}.`,
+    })),
+  ]
 
-  const attendanceRows = attendance.length
-    ? attendance.map(item => `<tr><td class="place">${rankPill(item.rank)}</td><td><b>${escapeHtml(item.member.name)}</b></td><td>${escapeHtml(item.member.seniority || '—')}</td><td>${item.present} / ${item.totalMeetings} meetings (${formatPercentage(item.percentage)})</td></tr>`).join('')
-    : `<tr><td colspan="4" class="empty">No attendance records found for ${escapeHtml(year)}.</td></tr>`
+  // Conservative pixel budgets inside a fixed 794x1122 A4 page (with padding + inner border + footer)
+  const FIRST_PAGE_BODY_MAX = 720
+  const NEXT_PAGE_BODY_MAX = 910
+  const HEADER_AND_THEAD_H = 72
+  const ROW_H = 34
+  const EMPTY_H = 44
+  const BLOCK_GAP = 18
+  const SIGNATURE_H = 92
 
-  const programSections = PROGRAMS.map(name => {
-    const entries = programs[name]
-    const rows = entries.length
-      ? entries.map(item => `<tr><td class="place">${rankPill(item.rank)}</td><td><b>${escapeHtml(item.member.name)}</b></td><td>${escapeHtml(item.level)}</td><td>${item.score} point${item.score === 1 ? '' : 's'}</td></tr>`).join('')
-      : `<tr><td colspan="4" class="empty">No ${escapeHtml(name)} winners for ${escapeHtml(year)}.</td></tr>`
-    return `<section class="block"><h2>${escapeHtml(name)} · 1st &amp; 2nd Prize <span>${entries.length}</span></h2><table><thead><tr><th class="place">Place</th><th>Member name</th><th>Group</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></section>`
+  const renderBlock = (section: PdfSection, rowsSlice: string[], continued: boolean) => {
+    const head = section.headers.map(h => `<th${h.className ? ` class="${h.className}"` : ''}>${escapeHtml(h.label)}</th>`).join('')
+    const body = rowsSlice.length
+      ? rowsSlice.join('')
+      : `<tr><td colspan="${section.headers.length}" class="empty">${section.emptyText}</td></tr>`
+    const suffix = continued ? ' (continued)' : ''
+    return `<section class="block"><div class="block-head"><span class="block-title">${escapeHtml(section.title)}${suffix}</span><span class="block-count">${section.count}</span></div><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></section>`
+  }
+
+  const pageChunks: string[][] = [[]]
+  let usedHeight = 0
+  const pageMax = (index: number) => (index === 0 ? FIRST_PAGE_BODY_MAX : NEXT_PAGE_BODY_MAX)
+
+  const pushNewPage = () => {
+    pageChunks.push([])
+    usedHeight = 0
+  }
+
+  for (const section of sections) {
+    const currentIdx = () => pageChunks.length - 1
+    if (!section.rows.length) {
+      const needed = HEADER_AND_THEAD_H + EMPTY_H + BLOCK_GAP
+      if (pageChunks[currentIdx()].length > 0 && usedHeight + needed > pageMax(currentIdx())) {
+        pushNewPage()
+      }
+      pageChunks[currentIdx()].push(renderBlock(section, [], false))
+      usedHeight += needed
+      continue
+    }
+
+    const fullNeeded = HEADER_AND_THEAD_H + section.rows.length * ROW_H + BLOCK_GAP
+    // Prefer keeping a whole section together on the next page if it fits there
+    if (pageChunks[currentIdx()].length > 0 && usedHeight + fullNeeded > pageMax(currentIdx()) && fullNeeded <= NEXT_PAGE_BODY_MAX) {
+      pushNewPage()
+    }
+
+    let offset = 0
+    while (offset < section.rows.length) {
+      const idx = currentIdx()
+      const remaining = pageMax(idx) - usedHeight
+      const maxRowsHere = Math.floor((remaining - HEADER_AND_THEAD_H - BLOCK_GAP) / ROW_H)
+
+      if (maxRowsHere < 1 && pageChunks[idx].length > 0) {
+        pushNewPage()
+        continue
+      }
+
+      const take = Math.max(1, Math.min(section.rows.length - offset, maxRowsHere || 1))
+      const slice = section.rows.slice(offset, offset + take)
+      pageChunks[currentIdx()].push(renderBlock(section, slice, offset > 0))
+      usedHeight += HEADER_AND_THEAD_H + slice.length * ROW_H + BLOCK_GAP
+      offset += take
+
+      if (offset < section.rows.length) {
+        pushNewPage()
+      }
+    }
+  }
+
+  // Ensure signature block fits cleanly on the final page
+  const lastIdx = pageChunks.length - 1
+  if (usedHeight + SIGNATURE_H > pageMax(lastIdx)) {
+    pushNewPage()
+  }
+
+  const totalPages = pageChunks.length
+  const fullHeader = `
+    <div class="accent-bar"></div>
+    <table class="letterhead"><tr>
+      <td class="lh-logo"><img src="${escapeHtml(churchEmblem)}" alt="Church emblem"></td>
+      <td class="lh-center">
+        <div class="praise">Praise the Lord</div>
+        <div class="church">Jehovah Salvation Church, Kollemcode</div>
+        <div class="ministry">Youth Divine Movement</div>
+      </td>
+      <td class="lh-logo lh-right"><img src="${escapeHtml(ydmLogo)}" alt="YDM logo"></td>
+    </tr></table>
+    <div class="gold-rule"></div>
+    <h1>Annual Prize List &middot; ${escapeHtml(year)}</h1>
+    <p class="subtitle">YDM Roles, Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference &amp; Song Survey &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
+    <table class="summary"><tr>
+      <td><b>${roles.length}</b><span>YDM Roles</span></td>
+      <td><b>${attendance.length}</b><span>Attendance</span></td>
+      <td><b>${programs['Bible Quiz'].length}</b><span>Bible Quiz</span></td>
+      <td><b>${programs['Bible Reference'].length}</b><span>Reference</span></td>
+      <td><b>${programs['Song Survey'].length}</b><span>Song Survey</span></td>
+      <td class="summary-total"><b>${totalCount}</b><span>Total</span></td>
+    </tr></table>`
+
+  const miniHeader = `
+    <div class="accent-bar"></div>
+    <table class="mini-header"><tr>
+      <td><b>JSC YDM &middot; Annual Prize List ${escapeHtml(year)}</b></td>
+      <td class="mini-right">Kollemcode &middot; Youth Divine Movement</td>
+    </tr></table>
+    <div class="gold-rule"></div>`
+
+  const signatures = `
+    <table class="signatures"><tr>
+      <td><div class="sig-line">YDM President</div></td>
+      <td class="sig-gap"></td>
+      <td><div class="sig-line">Church Pastor</div></td>
+    </tr></table>`
+
+  const pagesHtml = pageChunks.map((blocks, index) => {
+    const isFirst = index === 0
+    const isLast = index === totalPages - 1
+    return `<article class="page">
+      <div class="inner-border"></div>
+      <div class="page-content">
+        ${isFirst ? fullHeader : miniHeader}
+        ${blocks.join('')}
+        ${isLast ? signatures : ''}
+      </div>
+      <table class="page-footer"><tr>
+        <td>JSC Youth Divine Movement &middot; Annual Prize List ${escapeHtml(year)} &middot; Generated on ${escapeHtml(generatedOn)}</td>
+        <td class="pf-right">Page ${index + 1} of ${totalPages}</td>
+      </tr></table>
+    </article>`
   }).join('')
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
-@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#12352d}
-.page{position:relative;border:1.5px solid #c9a64a;padding:26px 30px;background:linear-gradient(180deg,#f6fbf8 0,#fff 180px)}
-.page:before{content:"";position:absolute;inset:6px;border:1px solid #e8d9a8;pointer-events:none}
-.header{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:14px;padding-bottom:14px;border-bottom:2px solid #0b5b49}
-.logo{width:68px;height:68px;object-fit:contain}
-.identity{text-align:center}
-.praise{font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#8b6a1c}
-.church{margin-top:4px;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:700;color:#071f19}
-.ministry{margin-top:2px;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#0b5b49}
-.year-mark{text-align:right;font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:700;color:#0b5b49}
-h1{margin:16px 0 4px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:24px;color:#071f19}
-.subtitle{margin:0 0 16px;text-align:center;font-size:11px;color:#526c62}
-.summary{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:18px}
-.metric{background:#edf7f1;border:1px solid #c7dfd4;padding:8px 6px;text-align:center;border-radius:6px}
-.metric b{display:block;font-size:18px;color:#071f19}.metric span{display:block;font-size:8px;text-transform:uppercase;letter-spacing:.6px;color:#526c62;margin-top:2px}
-.block{margin-top:16px;break-inside:avoid}
-h2{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;padding:6px 10px;background:#071f19;color:#fff;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;border-radius:4px 4px 0 0}
-h2 span{background:#e3bc62;color:#071f19;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800}
-table{width:100%;border-collapse:collapse;font-size:10.5px}
-th{background:#edf7f1;color:#12352d;text-align:left;padding:6px 9px;border:1px solid #d5e2dc;font-size:9px;letter-spacing:.5px;text-transform:uppercase}
-td{border:1px solid #dce6e1;padding:6px 9px;vertical-align:middle}
-tbody tr:nth-child(even){background:#f9fbfa}
-.num{width:42px;text-align:center;color:#526c62}
-.place{width:96px}
-.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:9px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#142f28}
+.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:24px 32px 46px}
+.inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid #d4b25c;pointer-events:none}
+.accent-bar{height:4px;background:#0b5b49;margin:0 0 14px}
+.page-content{position:relative}
+table.letterhead{width:100%;border-collapse:collapse;border:0}
+table.letterhead td{border:0;padding:0;vertical-align:middle}
+.lh-logo{width:78px;text-align:left}
+.lh-right{text-align:right}
+.lh-logo img{width:66px;height:66px;object-fit:contain;display:inline-block}
+.lh-center{text-align:center;padding:0 10px}
+.praise{font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
+.church{margin-top:4px;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:700;color:#071f19;line-height:1.2}
+.ministry{margin-top:3px;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#0b5b49}
+table.mini-header{width:100%;border-collapse:collapse;border:0;margin-bottom:4px}
+table.mini-header td{border:0;padding:0 0 6px;font-size:11px;color:#0b5b49;vertical-align:middle}
+.mini-right{text-align:right;color:#647870 !important;font-size:10px !important}
+.gold-rule{height:2px;background:#d4b25c;margin:10px 0 12px}
+h1{margin:0 0 4px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;color:#071f19;line-height:1.2}
+.subtitle{margin:0 0 14px;text-align:center;font-size:11px;color:#526c62}
+table.summary{width:100%;border-collapse:collapse;margin:0 0 16px}
+table.summary td{width:16.66%;border:1px solid #c9ddd4;background:#f3f9f6;padding:9px 4px;text-align:center}
+table.summary td.summary-total{background:#fef9e7;border-color:#d4b25c}
+table.summary b{display:block;font-size:18px;font-weight:800;color:#071f19;line-height:1.1}
+table.summary span{display:block;margin-top:3px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#526c62}
+.block{margin-bottom:16px}
+.block-head{display:table;width:100%;background:#071f19;color:#ffffff;padding:7px 12px;border-bottom:2px solid #d4b25c}
+.block-title{display:table-cell;vertical-align:middle;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.block-count{display:table-cell;vertical-align:middle;text-align:right;width:44px;font-size:10px;font-weight:800;color:#f3d27a}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:#edf5f1;color:#12352d;text-align:left;padding:6px 10px;border:1px solid #cfdcd6;font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+td{border:1px solid #d9e4de;padding:6px 10px;vertical-align:middle;line-height:1.35;color:#1d352e}
+tbody tr:nth-child(even){background:#f8fbfa}
+.col-num{width:46px;text-align:center;color:#64748b}
+.col-role{width:190px;color:#0b5b49}
+.col-place{width:104px;text-align:center}
+.col-group{width:120px}
+.col-score{width:150px}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;line-height:1.3}
 .badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
 .badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
-.empty{text-align:center;color:#64748b;font-style:italic;padding:10px}
-.signatures{display:flex;justify-content:space-between;gap:40px;margin-top:42px;padding:0 10px;break-inside:avoid}
-.sig{width:170px;border-top:1px solid #315a50;padding-top:6px;text-align:center;font-size:10px;font-weight:700;color:#315a50}
-footer{margin-top:18px;border-top:1px solid #d5e2dc;padding-top:8px;text-align:center;font-size:8.5px;color:#64748b;letter-spacing:.4px}
-</style></head><body><main class="page">
-<header class="header"><img class="logo" src="/annual-program-logo.png" alt="JSC YDM logo"><div class="identity"><div class="praise">Praise the Lord</div><div class="church">JSC Church, Kollemcode</div><div class="ministry">Youth Divine Movement</div></div><div class="year-mark">${escapeHtml(year)}</div></header>
-<h1>Annual Prize List</h1>
-<p class="subtitle">YDM Roles, Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference &amp; Song Survey · ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
-<div class="summary">
-<div class="metric"><b>${roles.length}</b><span>YDM Roles</span></div>
-<div class="metric"><b>${attendance.length}</b><span>Attendance</span></div>
-<div class="metric"><b>${programs['Bible Quiz'].length}</b><span>Bible Quiz</span></div>
-<div class="metric"><b>${programs['Bible Reference'].length}</b><span>Reference</span></div>
-<div class="metric"><b>${programs['Song Survey'].length}</b><span>Song Survey</span></div>
-<div class="metric"><b>${totalCount}</b><span>Total</span></div>
-</div>
-<section class="block"><h2>YDM Roles <span>${roles.length}</span></h2><table><thead><tr><th class="num">#</th><th>Role</th><th>Member name</th><th>Group</th></tr></thead><tbody>${roleRows}</tbody></table></section>
-<section class="block"><h2>Attendance · 1st &amp; 2nd Prize <span>${attendance.length}</span></h2><table><thead><tr><th class="place">Place</th><th>Member name</th><th>Group</th><th>Attendance</th></tr></thead><tbody>${attendanceRows}</tbody></table></section>
-${programSections}
-<div class="signatures"><div class="sig">YDM President</div><div class="sig">Church Pastor</div></div>
-<footer>JSC Youth Divine Movement · Annual Prize List ${escapeHtml(year)} · Generated on ${escapeHtml(generatedOn)}</footer>
-</main></body></html>`
+.empty{text-align:center;color:#64748b;font-style:italic;padding:12px}
+table.signatures{width:100%;border-collapse:collapse;margin-top:46px}
+table.signatures td{border:0;padding:0;text-align:center;width:40%}
+table.signatures td.sig-gap{width:20%}
+.sig-line{border-top:1.5px solid #0b5b49;padding-top:7px;font-size:11px;font-weight:700;color:#12352d;letter-spacing:.4px}
+table.page-footer{position:absolute;bottom:14px;left:32px;right:32px;width:726px;border-collapse:collapse;border-top:1px solid #d5e2dc}
+table.page-footer td{border:0;padding:7px 0 0;font-size:9px;color:#647870;letter-spacing:.2px}
+.pf-right{text-align:right;font-weight:700;color:#0b5b49 !important;width:90px}
+</style></head><body>${pagesHtml}</body></html>`
 }
 
 export default function AdminPrizes() {
@@ -279,7 +448,7 @@ export default function AdminPrizes() {
         totalMeetings,
         programs: programWinners,
       })
-      await downloadHtmlPdf(html, `ydm-prize-list-${year}.pdf`, 'a4')
+      await downloadHtmlPdf(html, `ydm-prize-list-${year}.pdf`, 'a4', '.page')
     } catch {
       setDownloadError('The prize list PDF could not be created. Please try again.')
     } finally {
