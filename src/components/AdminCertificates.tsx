@@ -36,7 +36,7 @@ const certificateCss = `
 .ydm-cert-movement{margin:.55cqw 0 0;color:#087f5b;font-size:1.85cqw;font-weight:700;letter-spacing:.08em;line-height:1.2;text-transform:uppercase}
 .ydm-cert-year{display:flex;align-items:center;justify-content:center;gap:1cqw;margin:.8cqw 0 0;color:#087f5b;font:700 1.45cqw Arial,sans-serif;letter-spacing:.18em}
 .ydm-cert-year::before,.ydm-cert-year::after{content:'';width:3.8cqw;height:1px;background:#b99746}
-.ydm-cert-praise{margin:2cqw 0 0;font-size:2.35cqw;font-weight:700;letter-spacing:.04em}
+.ydm-cert-praise{margin:1.8cqw 0 0;font-size:1.75cqw;font-weight:700;letter-spacing:.08em}
 .ydm-cert-verse{max-width:75%;margin:1.15cqw auto 0;color:#39534a;font-size:1.55cqw;line-height:1.5;font-style:italic}
 .ydm-cert-reference{margin:.5cqw 0 0;color:#087f5b;font:700 1.15cqw Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .ydm-cert-all-works{display:none}
