@@ -17,6 +17,7 @@ export function getCertificateAwards(members: Member[], records: AttendanceRecor
   const yearRecords = records.filter(record => record.date.startsWith(`${year}-`))
   const meetingDates = [...new Set(yearRecords.map(record => record.date))]
   const attendance = meetingDates.length === 0 ? [] : members.flatMap(member => {
+    if (member.seniority !== 'Junior' && member.seniority !== 'Senior') return []
     const byDate = new Map<string, boolean>()
     yearRecords.filter(record => record.memberId === member.id).forEach(record => byDate.set(record.date, record.present))
     if (!meetingDates.every(date => byDate.get(date) === true)) return []

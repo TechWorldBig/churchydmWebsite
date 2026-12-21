@@ -50,7 +50,8 @@ test('overall champion requires perfect attendance and all three program wins', 
     id: `p${personIndex}-${index}`, memberId: person.id, name: person.name, seniority: person.seniority, program, date: `${year}-09-01`, questionsAnswered: 5,
   })))
   const awards = getCertificateAwards([champion, otherLevel], records, points, year)
-  expect(awards.filter(award => award.kind === 'overall').map(award => award.member.name)).toEqual(['Champion', 'Other Level'])
+  expect(awards.filter(award => award.kind === 'attendance').map(award => award.member.name)).toEqual(['Champion'])
+  expect(awards.filter(award => award.kind === 'overall').map(award => award.member.name)).toEqual(['Champion'])
   expect(awards.find(award => award.kind === 'overall')?.reason).toContain('first-place achievements in Bible Quiz, Bible Reference and Song Survey')
 })
 
