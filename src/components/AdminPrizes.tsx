@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Award, BookOpen, CalendarCheck2, Download, Music, RefreshCw, ShieldCheck, Smile, Trophy, Users } from 'lucide-react'
+import { AlertCircle, Award, BookOpen, CalendarCheck2, Download, Music, RefreshCw, ShieldCheck, Smile, Trophy, Users } from 'lucide-react'
 import { getAttendance, getMembers, getProgramPoints } from '../data/api'
 import { currentYearDateBounds } from '../data/dateBounds'
 import { getCertificateAwards } from '../data/certificates'
@@ -44,6 +44,7 @@ type ProgramPrizeEntry = {
 
 const ROLE_ORDER = ['Pastor', ...ydmRoleCategories]
 const LEVEL_ORDER = ['Kutties', 'Junior', 'Senior']
+const MIN_ACTIVE_ATTENDANCE_PCT = 29.4
 
 const normalizeRole = (role: string) =>
   role.trim().toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').replace(/^ydm\s+/u, '')
@@ -214,14 +215,15 @@ type PdfSection = {
 function buildPrizeListHtml(params: {
   year: string
   roles: RolePrizeEntry[]
+  belowThreshold: RolePrizeEntry[]
   attendance: AttendancePrizeEntry[]
   totalMeetings: number
   programs: Record<ProgramName, ProgramPrizeEntry[]>
   children: Member[]
 }) {
-  const { year, roles, attendance, totalMeetings, programs, children } = params
+  const { year, roles, belowThreshold, attendance, totalMeetings, programs, children } = params
   const generatedOn = new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(new Date())
-  const totalCount = roles.length + attendance.length + PROGRAMS.reduce((sum, name) => sum + programs[name].length, 0) + children.length
+  const totalCount = roles.length + belowThreshold.length + attendance.length + PROGRAMS.reduce((sum, name) => sum + programs[name].length, 0) + children.length
 
   const rankPill = (rank: 1 | 2) =>
     rank === 1
@@ -246,6 +248,20 @@ function buildPrizeListHtml(params: {
         return `<tr><td class="col-num">${idx + 1}</td><td class="col-role"><b>${escapeHtml(item.role)}</b></td><td>${escapeHtml(item.name)}</td><td class="col-group">${escapeHtml(item.seniority || '—')}</td><td class="col-pct">${attendanceCell}</td></tr>`
       }),
       emptyText: 'No YDM roles or active members recorded.',
+    },
+    {
+      title: `Attendance Below ${MIN_ACTIVE_ATTENDANCE_PCT}%`,
+      count: belowThreshold.length,
+      headers: [
+        { label: '#', className: 'col-num' },
+        { label: 'Role', className: 'col-role' },
+        { label: 'Member Name' },
+        { label: 'Group', className: 'col-group' },
+        { label: 'Attendance %', className: 'col-pct' },
+      ],
+      rows: belowThreshold.map((item, idx) =>
+        `<tr><td class="col-num">${idx + 1}</td><td class="col-role"><b>${escapeHtml(item.role)}</b></td><td>${escapeHtml(item.name)}</td><td class="col-group">${escapeHtml(item.seniority || '—')}</td><td class="col-pct"><b>${formatPercentage(item.percentage ?? 0)}</b> <span class="muted">(${item.present}/${item.totalMeetings})</span></td></tr>`),
+      emptyText: `No members below ${MIN_ACTIVE_ATTENDANCE_PCT}% attendance for ${escapeHtml(year)}.`,
     },
     {
       title: 'Attendance · 1st & 2nd Prize (Excl. Kutties)',
@@ -376,9 +392,10 @@ function buildPrizeListHtml(params: {
     </tr></table>
     <div class="gold-rule"></div>
     <h1>Annual Prize List &middot; ${escapeHtml(year)}</h1>
-    <p class="subtitle">Pastor, YDM Roles &amp; Active Members (Total Attendance %), Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference, Song Survey &amp; YDM Children &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
+    <p class="subtitle">Pastor, YDM Roles &amp; Active Members (${MIN_ACTIVE_ATTENDANCE_PCT}%+), Below ${MIN_ACTIVE_ATTENDANCE_PCT}%, Attendance (1st &amp; 2nd), Bible Quiz, Bible Reference, Song Survey &amp; YDM Children &middot; ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'}</p>
     <table class="summary"><tr>
-      <td><b>${roles.length}</b><span>Roles &amp; Members</span></td>
+      <td><b>${roles.length}</b><span>Roles (${MIN_ACTIVE_ATTENDANCE_PCT}%+)</span></td>
+      <td><b>${belowThreshold.length}</b><span>Below ${MIN_ACTIVE_ATTENDANCE_PCT}%</span></td>
       <td><b>${attendance.length}</b><span>Attendance</span></td>
       <td><b>${programs['Bible Quiz'].length}</b><span>Bible Quiz</span></td>
       <td><b>${programs['Bible Reference'].length}</b><span>Reference</span></td>
@@ -443,10 +460,10 @@ table.mini-header td{border:0;padding:0 0 6px;font-size:11px;color:#0b5b49;verti
 h1{margin:0 0 4px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:700;color:#071f19;line-height:1.2}
 .subtitle{margin:0 0 14px;text-align:center;font-size:11px;color:#526c62}
 table.summary{width:100%;border-collapse:collapse;margin:0 0 16px}
-table.summary td{width:14.28%;border:1px solid #c9ddd4;background:#f3f9f6;padding:9px 3px;text-align:center}
+table.summary td{width:12.5%;border:1px solid #c9ddd4;background:#f3f9f6;padding:8px 2px;text-align:center}
 table.summary td.summary-total{background:#fef9e7;border-color:#d4b25c}
-table.summary b{display:block;font-size:18px;font-weight:800;color:#071f19;line-height:1.1}
-table.summary span{display:block;margin-top:3px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#526c62}
+table.summary b{display:block;font-size:17px;font-weight:800;color:#071f19;line-height:1.1}
+table.summary span{display:block;margin-top:3px;font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#526c62}
 .block{margin-bottom:16px}
 .block-head{display:table;width:100%;background:#071f19;color:#ffffff;padding:7px 12px;border-bottom:2px solid #d4b25c}
 .block-title{display:table-cell;vertical-align:middle;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
@@ -509,11 +526,21 @@ export default function AdminPrizes() {
     [currentYear, points, records, year],
   )
 
-  const roleEntries = useMemo(() => getRoleEntries(members, records, year), [members, records, year])
+  const allRoleEntries = useMemo(() => getRoleEntries(members, records, year), [members, records, year])
+  const roleEntries = useMemo(
+    () => allRoleEntries.filter(entry => entry.isPastor || entry.percentage === null || entry.percentage >= MIN_ACTIVE_ATTENDANCE_PCT),
+    [allRoleEntries],
+  )
+  const belowThresholdEntries = useMemo(
+    () => allRoleEntries
+      .filter(entry => !entry.isPastor && entry.percentage !== null && entry.percentage < MIN_ACTIVE_ATTENDANCE_PCT)
+      .sort((a, b) => (b.percentage ?? 0) - (a.percentage ?? 0) || a.name.localeCompare(b.name)),
+    [allRoleEntries],
+  )
   const { totalMeetings, winners: attendanceWinners } = useMemo(() => getAttendanceWinners(members, records, year), [members, records, year])
   const programWinners = useMemo(() => getProgramWinners(members, records, points, year), [members, records, points, year])
   const childrenEntries = useMemo(() => getChildrenEntries(members), [members])
-  const totalPrizes = roleEntries.length + attendanceWinners.length + PROGRAMS.reduce((sum, name) => sum + programWinners[name].length, 0) + childrenEntries.length
+  const totalPrizes = roleEntries.length + belowThresholdEntries.length + attendanceWinners.length + PROGRAMS.reduce((sum, name) => sum + programWinners[name].length, 0) + childrenEntries.length
 
   const handleDownloadPdf = async () => {
     if (downloading) return
@@ -523,6 +550,7 @@ export default function AdminPrizes() {
       const html = buildPrizeListHtml({
         year,
         roles: roleEntries,
+        belowThreshold: belowThresholdEntries,
         attendance: attendanceWinners,
         totalMeetings,
         programs: programWinners,
@@ -574,8 +602,9 @@ export default function AdminPrizes() {
         <p role="status" className="mt-8 text-sm text-slate-500">Loading prize list…</p>
       ) : error ? null : (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-            <SummaryCard icon={<ShieldCheck size={17} />} label="Roles & Members" value={roleEntries.length} />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SummaryCard icon={<ShieldCheck size={17} />} label={`Roles (${MIN_ACTIVE_ATTENDANCE_PCT}%+)`} value={roleEntries.length} />
+            <SummaryCard icon={<AlertCircle size={17} />} label={`Below ${MIN_ACTIVE_ATTENDANCE_PCT}%`} value={belowThresholdEntries.length} />
             <SummaryCard icon={<CalendarCheck2 size={17} />} label="Attendance" value={attendanceWinners.length} />
             <SummaryCard icon={<BookOpen size={17} />} label="Bible Quiz" value={programWinners['Bible Quiz'].length} />
             <SummaryCard icon={<BookOpen size={17} />} label="Bible Reference" value={programWinners['Bible Reference'].length} />
@@ -587,10 +616,10 @@ export default function AdminPrizes() {
           <div className="mt-7 space-y-6">
             <PrizeTableCard
               title="YDM Roles & Active Members"
-              subtitle={`Pastor (without percentage) and all active YDM roles & members with total attendance percentage (${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'} in ${year})`}
+              subtitle={`Pastor (without percentage) and active YDM roles & members with ${MIN_ACTIVE_ATTENDANCE_PCT}% or higher attendance (${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'} in ${year})`}
               count={roleEntries.length}
               icon={<ShieldCheck size={18} />}
-              empty="No YDM roles or active members are saved yet."
+              empty="No YDM roles or active members meet this threshold yet."
               ariaLabel="YDM roles and active members prize list"
             >
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -619,6 +648,43 @@ export default function AdminPrizes() {
                             <span className="text-xs text-slate-500">({item.present}/{item.totalMeetings})</span>
                           </span>
                         )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </PrizeTableCard>
+
+            <PrizeTableCard
+              title={`Attendance Below ${MIN_ACTIVE_ATTENDANCE_PCT}%`}
+              subtitle={`Members with total attendance below ${MIN_ACTIVE_ATTENDANCE_PCT}% out of ${totalMeetings} recorded meeting${totalMeetings === 1 ? '' : 's'} in ${year}`}
+              count={belowThresholdEntries.length}
+              icon={<AlertCircle size={18} />}
+              empty={`No members are below ${MIN_ACTIVE_ATTENDANCE_PCT}% attendance in ${year}.`}
+              ariaLabel={`Attendance below ${MIN_ACTIVE_ATTENDANCE_PCT}% list`}
+            >
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-[.1em] text-slate-500">
+                  <tr>
+                    <th className="w-14 px-4 py-3 text-center">#</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Member name</th>
+                    <th className="px-4 py-3">Group</th>
+                    <th className="px-4 py-3 text-right">Attendance %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {belowThresholdEntries.map((item, index) => (
+                    <tr key={item.id}>
+                      <td className="px-4 py-3 text-center font-semibold text-slate-400">{index + 1}</td>
+                      <td className="px-4 py-3 font-bold text-slate-700">{item.role}</td>
+                      <td className="px-4 py-3 font-bold text-slate-900">{item.name}</td>
+                      <td className="px-4 py-3 text-slate-600">{item.seniority || '—'}</td>
+                      <td className="px-4 py-3 text-right">
+                        <span className="inline-flex items-baseline gap-1.5">
+                          <span className="font-black text-rose-700">{formatPercentage(item.percentage ?? 0)}</span>
+                          <span className="text-xs text-slate-500">({item.present}/{item.totalMeetings})</span>
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -728,7 +794,7 @@ export default function AdminPrizes() {
             <div>
               <p className="font-black text-slate-900">Download full prize list ({year})</p>
               <p className="mt-0.5 text-sm text-slate-600">
-                Includes {roleEntries.length} role &amp; active member entr{roleEntries.length === 1 ? 'y' : 'ies'} (with Pastor without %), Attendance, Bible Quiz, Bible Reference, Song Survey (1st &amp; 2nd) and {childrenEntries.length} YDM child{childrenEntries.length === 1 ? '' : 'ren'}.
+                Includes {roleEntries.length} role &amp; active member entr{roleEntries.length === 1 ? 'y' : 'ies'} ({MIN_ACTIVE_ATTENDANCE_PCT}%+ &amp; Pastor without %), {belowThresholdEntries.length} below {MIN_ACTIVE_ATTENDANCE_PCT}%, Attendance, Bible Quiz, Bible Reference, Song Survey (1st &amp; 2nd) and {childrenEntries.length} YDM child{childrenEntries.length === 1 ? '' : 'ren'}.
               </p>
             </div>
             <button type="button" onClick={() => void handleDownloadPdf()} disabled={downloading || totalPrizes === 0} className="primary-btn shrink-0 disabled:cursor-not-allowed disabled:opacity-60">
