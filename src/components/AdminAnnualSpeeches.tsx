@@ -100,7 +100,7 @@ function createModernSpeech(kind: SpeechKind, language: Language, year: string, 
 
 1. முதலாவதாக — சர்வவல்லமையுள்ள தேவனை வரவேற்பது: இந்த ${year} ஆம் ஆண்டு முழுவதும் நம்மைக் காத்து, வழிநடத்தி, இந்த மேடையில் நம்மை ஒன்றுகூடச் செய்த நமது ஆண்டவரும் இரட்சகருமான இயேசு கிறிஸ்துவுக்கே முதலிடத்தை அளிக்கிறோம். பரிசுத்த ஆவியானவர் இந்தக் கூடுகையின் ஒவ்வொரு தருணத்தையும் ஆளுகை செய்வாராக.
 
-2. இரண்டாவதாக — எங்கள் அன்பிற்குரிய சபை போதகர் மற்றும் குடும்பத்தினர்: யெகோவா இரட்சிப்பின் சபை போதகர், பாஸ்டர் Finny அவர்களையும் அவருடைய அன்புக் குடும்பத்தினரையும் மிகுந்த மரியாதையுடனும் சந்தோஷத்துடனும் வரவேற்கிறோம். அவர்களுடைய ஜெபம், ஆவிக்குரிய ஆலோசனை மற்றும் இளைஞர்கள்மீது வைத்துள்ள அன்பு இந்த ஊழியத்திற்குப் பலமான அடித்தளமாக உள்ளது.
+2. இரண்டாவதாக — எங்கள் அன்பிற்குரிய சபை போதகர் மற்றும் குடும்பத்தினர்: யேகோவா இரட்சணிய சபை போதகர், பாஸ்டர் Finny அவர்களையும் அவருடைய அன்புக் குடும்பத்தினரையும் மிகுந்த மரியாதையுடனும் சந்தோஷத்துடனும் வரவேற்கிறோம். அவர்களுடைய ஜெபம், ஆவிக்குரிய ஆலோசனை மற்றும் இளைஞர்கள்மீது வைத்துள்ள அன்பு இந்த ஊழியத்திற்குப் பலமான அடித்தளமாக உள்ளது.
 
 3. மூன்றாவதாக — சபைக் கமிட்டி மற்றும் மூப்பர்கள்: சபையின் மூப்பர்களுக்கும் கமிட்டி உறுப்பினர்கள் அனைவருக்கும் எங்கள் மனமார்ந்த வரவேற்பு. உங்கள் ஆலோசனை, ஒத்துழைப்பு மற்றும் இளைய தலைமுறையை ஊக்குவிக்கும் ஆதரவு எங்களை மேலும் முன்னேற உந்துகிறது.
 
@@ -212,14 +212,12 @@ function documentHtmlBase(title: string, kind: SpeechKind, language: Language, y
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:15mm}*{box-sizing:border-box}body{margin:0;color:#172b24;font-family:Arial,sans-serif}.page{min-height:1040px;border:2px solid #e3bc62;padding:42px 50px;background:linear-gradient(180deg,#f4fbf7,#fff 28%)}header{text-align:center;border-bottom:1px solid #c7dfd4;padding-bottom:24px}.ministry{font-size:12px;font-weight:800;letter-spacing:2px;color:#087f5b;text-transform:uppercase}.praise{font:700 20px Georgia,serif;margin:15px 0 6px}.year{color:#9a7526;font-weight:800}.title{font:700 34px Georgia,serif;color:#071f19;margin:12px 0 0}.kind{font-size:12px;letter-spacing:2px;color:#087f5b;text-transform:uppercase}.content{padding-top:22px;font-size:15px;line-height:1.8;text-align:justify}.content p{margin:0 0 15px}.verse{margin:18px 0;padding:14px 18px;border-left:4px solid #e3bc62;background:#e8f5ef;color:#164f3d;font-style:italic}footer{display:flex;justify-content:space-between;margin-top:45px;padding-top:20px;color:#526c62;font-size:12px}.line{width:190px;border-top:1px solid #39534a;padding-top:8px;text-align:center}</style></head><body><main class="page"><header><div class="ministry">Jehovah Salvation Church · Youth Divine Movement</div><div class="praise">${labels.praise}</div><div class="year">${labels.year} · ${escapeHtml(year)}</div><h1 class="title">${escapeHtml(title)}</h1><div class="kind">${labels.kind}</div></header><section class="content">${paragraphs}</section><footer><div class="line">${labels.president}</div><div class="line">${labels.pastor}</div></footer></main></body></html>`
 }
 
-function documentHtml(title: string, kind: SpeechKind, language: Language, year: string, content: string) {
+async function documentHtml(title: string, kind: SpeechKind, language: Language, year: string, content: string) {
   const isWelcome = kind === 'welcome'
   const blocks = content.split(/\n\s*\n/).map(item => item.trim()).filter(Boolean)
-  const splitAt = Math.ceil(blocks.length * 0.52)
-  const pages = [blocks.slice(0, splitAt), blocks.slice(splitAt)].filter(items => items.length > 0)
   const labels = language === 'ta'
     ? {
-        ministry: 'யெகோவா இரட்சிப்பின் சபை, கொல்லங்கோடு',
+        ministry: 'யேகோவா இரட்சணிய சபை, கொல்லங்கோடு',
         movement: 'Youth Divine Movement',
         praise: 'கர்த்தருக்கு ஸ்தோத்திரம்',
         part: 'தொடர்ச்சி',
@@ -252,53 +250,38 @@ function documentHtml(title: string, kind: SpeechKind, language: Language, year:
     return `<p>${escapeHtml(raw)}</p>`
   }
 
-  const totalPages = pages.length
-  const renderedPages = pages.map((items, pageIndex) => {
-    const isFirst = pageIndex === 0
-    const isLast = pageIndex === totalPages - 1
-    const body = items.map((item, idx) => renderBlock(item, isFirst && idx === 0)).join('')
-    const header = isFirst
-      ? `<table class="letterhead"><tr>
-          <td class="lh-logo"><img src="${escapeHtml(churchEmblem)}" alt="Church emblem"></td>
-          <td class="lh-center">
-            <div class="praise">${escapeHtml(labels.praise)}</div>
-            <div class="church">${escapeHtml(labels.ministry)}</div>
-            <div class="movement">${escapeHtml(labels.movement)} &middot; ${escapeHtml(year)}</div>
-          </td>
-          <td class="lh-logo lh-right"><img src="${escapeHtml(ydmLogo)}" alt="YDM logo"></td>
-        </tr></table>
-        <div class="gold-rule"></div>
-        <div class="title-wrap">
-          <div class="marker">${escapeHtml(theme.marker)}</div>
-          <h1>${escapeHtml(title)}</h1>
-        </div>`
-      : `<table class="mini-header"><tr>
-          <td><span class="mini-title">${escapeHtml(title)}</span> &middot; ${escapeHtml(labels.part)}</td>
-          <td class="mini-right">${escapeHtml(labels.movement)} &middot; ${escapeHtml(year)}</td>
-        </tr></table>
-        <div class="gold-rule"></div>`
-    const signatures = isLast
-      ? `<table class="signatures"><tr>
-          <td><div class="sig-line">${escapeHtml(labels.president)}</div></td>
-          <td class="sig-gap"></td>
-          <td><div class="sig-line">${escapeHtml(labels.pastor)}</div></td>
-        </tr></table>`
-      : ''
-    return `<article class="page">
-      <div class="inner-border"></div>
-      <div class="page-content">${header}<section class="content">${body}</section>${signatures}</div>
-      <table class="page-footer"><tr>
-        <td>${escapeHtml(labels.ministry)} &middot; ${escapeHtml(labels.movement)} ${escapeHtml(year)}</td>
-        <td class="pf-right">${escapeHtml(labels.page)} ${pageIndex + 1} / ${totalPages}</td>
-      </tr></table>
-    </article>`
-  }).join('')
+  const firstHeader = `<table class="letterhead"><tr>
+      <td class="lh-logo"><img src="${escapeHtml(churchEmblem)}" alt="Church emblem"></td>
+      <td class="lh-center">
+        <div class="praise">${escapeHtml(labels.praise)}</div>
+        <div class="church">${escapeHtml(labels.ministry)}</div>
+        <div class="movement">${escapeHtml(labels.movement)} &middot; ${escapeHtml(year)}</div>
+      </td>
+      <td class="lh-logo lh-right"><img src="${escapeHtml(ydmLogo)}" alt="YDM logo"></td>
+    </tr></table>
+    <div class="gold-rule"></div>
+    <div class="title-wrap">
+      <div class="marker">${escapeHtml(theme.marker)}</div>
+      <h1>${escapeHtml(title)}</h1>
+    </div>`
 
-  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>
+  const nextHeader = `<table class="mini-header"><tr>
+      <td><span class="mini-title">${escapeHtml(title)}</span> &middot; ${escapeHtml(labels.part)}</td>
+      <td class="mini-right">${escapeHtml(labels.movement)} &middot; ${escapeHtml(year)}</td>
+    </tr></table>
+    <div class="gold-rule"></div>`
+
+  const signatures = `<table class="signatures"><tr>
+      <td><div class="sig-line">${escapeHtml(labels.president)}</div></td>
+      <td class="sig-gap"></td>
+      <td><div class="sig-line">${escapeHtml(labels.pastor)}</div></td>
+    </tr></table>`
+
+  const pdfStyles = `
     @page{size:A4 portrait;margin:0}
     *{box-sizing:border-box}
     body{margin:0;padding:0;background:#fff;color:#1f2f2a;font-family:${language === 'ta' ? "'Noto Sans Tamil','Latha',Arial,sans-serif" : "'Segoe UI',Arial,sans-serif"}}
-    .page{position:relative;width:794px;height:1122px;padding:24px 40px 48px;overflow:hidden;background:#ffffff;border:2px solid ${theme.accent}}
+    .page{position:relative;width:794px;height:1122px;padding:24px 40px 50px;overflow:hidden;background:#ffffff;border:2px solid ${theme.accent}}
     .inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid ${theme.gold};pointer-events:none}
     .page-content{position:relative}
     table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -312,27 +295,93 @@ function documentHtml(title: string, kind: SpeechKind, language: Language, year:
     table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:${theme.accent};vertical-align:middle}
     .mini-title{font-weight:800;color:${theme.ink}}
     .mini-right{text-align:right;width:230px;color:#64748b !important;font-size:9.5px !important}
-    .gold-rule{height:2px;background:${theme.gold};margin:8px 0 12px}
-    .title-wrap{text-align:center;margin-bottom:10px}
-    .marker{display:inline-block;padding:2px 10px;border-radius:3px;background:${theme.soft};border:1px solid ${theme.border};color:${theme.accent};font-size:8.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-    h1{margin:6px 0 0;color:${theme.ink};font:700 ${language === 'ta' ? '26px' : '29px'}/1.16 Georgia,serif}
-    .content{font-size:${language === 'ta' ? '11.4px' : '12.2px'};line-height:${language === 'ta' ? '1.58' : '1.52'};text-align:left}
-    .greeting{margin:0 0 10px;padding:8px 12px;border-radius:5px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${language === 'ta' ? '12px' : '12.8px'};line-height:1.45}
-    p{margin:0 0 9px;color:#243530;text-align:justify}
-    blockquote{margin:0 0 10px;padding:7px 13px;border-left:3.5px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font:italic ${language === 'ta' ? '11px' : '11.6px'}/1.46 Georgia,serif}
-    .point{margin:0 0 9px;padding:7px 11px;border:1px solid #e2e8e5;border-left:3px solid ${theme.accent};border-radius:4px;background:#fcfdfd}
-    .point-head{display:table;width:100%;margin-bottom:3px}
+    .gold-rule{height:2px;background:${theme.gold};margin:8px 0 11px}
+    .title-wrap{text-align:center;margin-bottom:9px}
+    .marker{display:inline-block;padding:2px 10px 3px;border-radius:3px;background:${theme.soft};border:1px solid ${theme.border};color:${theme.accent};font-size:8.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+    h1{margin:5px 0 0;color:${theme.ink};font:700 ${language === 'ta' ? '24px' : '28px'}/1.18 Georgia,serif}
+    .content{font-size:${language === 'ta' ? '11.2px' : '12px'};line-height:${language === 'ta' ? '1.56' : '1.5'};text-align:left}
+    .greeting{margin:0 0 9px;padding:7px 12px 9px;border-radius:5px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${language === 'ta' ? '11.6px' : '12.5px'};line-height:1.45}
+    p{margin:0 0 8px;color:#243530;text-align:justify}
+    blockquote{margin:0 0 9px;padding:6px 13px 8px;border-left:3.5px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font:italic ${language === 'ta' ? '10.8px' : '11.4px'}/1.45 Georgia,serif}
+    .point{margin:0 0 8px;padding:6px 11px 8px;border:1px solid #e2e8e5;border-left:3px solid ${theme.accent};border-radius:4px;background:#fcfdfd}
+    .point-head{display:table;width:100%;margin-bottom:2px}
     .point-num{display:table-cell;width:22px;vertical-align:middle;font-size:10px;font-weight:800;color:${theme.accent}}
-    .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '11.5px' : '12px'};font-weight:800;color:${theme.ink}}
-    .point-body{margin:0;padding-left:22px;font-size:${language === 'ta' ? '10.9px' : '11.5px'};line-height:${language === 'ta' ? '1.52' : '1.46'};color:#2c3f39;text-align:justify}
-    table.signatures{margin-top:26px}
+    .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '11.2px' : '11.8px'};font-weight:800;color:${theme.ink}}
+    .point-body{margin:0;padding-left:22px;font-size:${language === 'ta' ? '10.6px' : '11.3px'};line-height:${language === 'ta' ? '1.5' : '1.44'};color:#2c3f39;text-align:justify}
+    table.signatures{margin-top:24px}
     table.signatures td{border:0;padding:0;text-align:center;width:40%}
     table.signatures td.sig-gap{width:20%}
     .sig-line{border-top:1.5px solid ${theme.accent};padding-top:6px;font-size:10.5px;font-weight:700;color:${theme.ink}}
-    table.page-footer{position:absolute;bottom:16px;left:40px;right:40px;width:710px;border-top:1px solid #d5e2dc}
+    table.page-footer{position:absolute;bottom:18px;left:40px;right:40px;width:710px;border-top:1px solid #d5e2dc}
     table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#64748b}
     .pf-right{text-align:right;font-weight:700;color:${theme.accent} !important;width:90px}
-  </style></head><body>${renderedPages}</body></html>`
+  `
+
+  // Measure real rendered heights in a hidden 794px iframe so no page overflows or leaves large gaps
+  const INNER_H = 1122 - 4 - 24 - 50
+  const SAFETY_PX = 8
+  let firstMax = 880
+  let nextMax = 990
+  let sigHeight = 52
+  const blockMarkup = blocks.map((item, idx) => renderBlock(item, idx === 0))
+  let blockHeights = blockMarkup.map(() => 64)
+
+  const frame = document.createElement('iframe')
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1122px;border:0;opacity:0;pointer-events:none'
+  document.body.appendChild(frame)
+  try {
+    const doc = frame.contentDocument
+    if (doc) {
+      doc.open()
+      doc.write(`<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>${pdfStyles}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="first" style="display:flow-root">${firstHeader}</div><div data-m="next" style="display:flow-root">${nextHeader}</div><div class="content">${blockMarkup.map((html, idx) => `<div data-m-b="${idx}" style="display:flow-root">${html}</div>`).join('')}</div><div data-m="sig" style="display:flow-root">${signatures}</div></div></div></body></html>`)
+      doc.close()
+      const h = (selector: string) => Math.ceil(doc.querySelector(selector)?.getBoundingClientRect().height || 0)
+      const firstH = h('[data-m="first"]')
+      const nextH = h('[data-m="next"]')
+      const measuredSig = h('[data-m="sig"]')
+      if (firstH > 0) firstMax = INNER_H - firstH - SAFETY_PX
+      if (nextH > 0) nextMax = INNER_H - nextH - SAFETY_PX
+      if (measuredSig > 0) sigHeight = measuredSig
+      blockHeights = blockMarkup.map((_, idx) => Math.ceil(h(`[data-m-b="${idx}"]`)) || 64)
+    }
+  } finally {
+    frame.remove()
+  }
+
+  const pages: string[][] = [[]]
+  let used = 0
+  const maxFor = (index: number) => (index === 0 ? firstMax : nextMax)
+  blockMarkup.forEach((html, idx) => {
+    const bh = blockHeights[idx]
+    const pageIdx = pages.length - 1
+    if (pages[pageIdx].length > 0 && used + bh > maxFor(pageIdx)) {
+      pages.push([html])
+      used = bh
+    } else {
+      pages[pageIdx].push(html)
+      used += bh
+    }
+  })
+  if (used + sigHeight > maxFor(pages.length - 1)) {
+    pages.push([])
+  }
+
+  const totalPages = pages.length
+  const renderedPages = pages.map((items, pageIndex) => {
+    const isFirst = pageIndex === 0
+    const isLast = pageIndex === totalPages - 1
+    return `<article class="page">
+      <div class="inner-border"></div>
+      <div class="page-content">${isFirst ? firstHeader : nextHeader}<section class="content">${items.join('')}</section>${isLast ? signatures : ''}</div>
+      <table class="page-footer"><tr>
+        <td>${escapeHtml(labels.ministry)} &middot; ${escapeHtml(labels.movement)} ${escapeHtml(year)}</td>
+        <td class="pf-right">${escapeHtml(labels.page)} ${pageIndex + 1} / ${totalPages}</td>
+      </tr></table>
+    </article>`
+  }).join('')
+
+  return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>${pdfStyles}</style></head><body>${renderedPages}</body></html>`
 }
 
 export default function AdminAnnualSpeeches() {
@@ -349,7 +398,7 @@ export default function AdminAnnualSpeeches() {
   const snapshot = useMemo(() => yearlySnapshot(data, year), [data, year])
   useEffect(() => { if (!snapshot.hasData) { setWelcome(''); setThanks('') } else { setWelcome(createModernSpeech('welcome', language, year, snapshot)); setThanks(createModernSpeech('thanks', language, year, snapshot)) }; setStatus('') }, [language, year, snapshot])
   const years = useMemo(() => unique([currentYear, ...data.attendance, ...data.points, ...data.gallery, ...data.weekly].map(item => typeof item === 'string' ? item : item.date.slice(0, 4))).sort().reverse(), [data])
-  const download = async (kind: SpeechKind) => { const content = kind === 'welcome' ? welcome : thanks; const title = language === 'en' ? (kind === 'welcome' ? 'Year Welcome Speech' : 'Vote of Thanks') : (kind === 'welcome' ? 'ஆண்டு வரவேற்புரை' : 'நன்றியுரை'); if (!content.trim()) { setStatus('Add speech content before creating the PDF.'); return } setStatus('Creating PDF…'); try { await downloadHtmlPdf(documentHtml(title, kind, language, year, content), `jsc-ydm-${year}-${kind}-${language}.pdf`, 'a4', '.page'); setStatus(`${title} PDF downloaded.`) } catch { setStatus('The PDF could not be created. Please try again.') } }
+  const download = async (kind: SpeechKind) => { const content = kind === 'welcome' ? welcome : thanks; const title = language === 'en' ? (kind === 'welcome' ? 'Year Welcome Speech' : 'Vote of Thanks') : (kind === 'welcome' ? 'ஆண்டு வரவேற்புரை' : 'நன்றியுரை'); if (!content.trim()) { setStatus('Add speech content before creating the PDF.'); return } setStatus('Creating PDF…'); try { await downloadHtmlPdf(await documentHtml(title, kind, language, year, content), `jsc-ydm-${year}-${kind}-${language}.pdf`, 'a4', '.page'); setStatus(`${title} PDF downloaded.`) } catch { setStatus('The PDF could not be created. Please try again.') } }
   const cards = [{ kind: 'welcome' as const, title: language === 'en' ? 'Year welcome speech' : 'ஆண்டு வரவேற்புரை', subtitle: language === 'en' ? 'A Spirit-filled opening address grounded in the selected year’s ministry records.' : 'தேர்ந்தெடுக்கப்பட்ட ஆண்டின் ஊழியப் பதிவுகளின் அடிப்படையிலான பரிசுத்த ஆவி நிறைந்த தொடக்க உரை.', value: welcome, setValue: setWelcome }, { kind: 'thanks' as const, title: language === 'en' ? 'Vote of thanks' : 'நன்றியுரை', subtitle: language === 'en' ? 'A gracious closing thanksgiving recognising ministry, leaders and participation.' : 'ஊழியம், தலைவர்கள் மற்றும் பங்கேற்பை மதிக்கும் நன்றியுள்ள நிறைவு உரை.', value: thanks, setValue: setThanks }]
   return <section className="soft-card" aria-labelledby="annual-speeches-title">
     <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-start gap-3"><span className="admin-section-art admin-section-art-light shrink-0"><img src={annualDocumentsArtwork} alt="" /></span><div><p className="eyebrow">Annual ministry documents</p><h2 id="annual-speeches-title" className="mt-1 text-2xl font-black">Welcome speech &amp; vote of thanks</h2><p className="mt-1 max-w-3xl text-sm text-slate-500">Prepared from saved annual ministry activity. Private contact and identity details are never included.</p></div></div><button type="button" className="secondary-dark-btn" disabled={loading} onClick={() => void load()}><RefreshCw size={17} /> Refresh data</button></div>
