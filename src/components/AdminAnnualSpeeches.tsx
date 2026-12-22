@@ -271,45 +271,48 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
     </tr></table>
     <div class="gold-rule"></div>`
 
+  const isTa = language === 'ta'
+  const baseFont = isTa ? "'Noto Sans Tamil','Nirmala UI','Latha',Arial,sans-serif" : "'Segoe UI',Arial,sans-serif"
+  const headingFont = isTa ? "'Noto Sans Tamil','Nirmala UI','Latha',Arial,sans-serif" : "Georgia,'Times New Roman',serif"
   const pdfStyles = `
     @page{size:A4 portrait;margin:0}
     *{box-sizing:border-box}
-    body{margin:0;padding:0;background:#fff;color:#1f2f2a;font-family:${language === 'ta' ? "'Noto Sans Tamil','Latha',Arial,sans-serif" : "'Segoe UI',Arial,sans-serif"}}
-    .page{position:relative;width:794px;height:1122px;padding:24px 40px 50px;overflow:hidden;background:#ffffff;border:2px solid ${theme.accent}}
+    body{margin:0;padding:0;background:#fff;color:#1f2f2a;font-family:${baseFont}}
+    .page{position:relative;width:794px;height:1122px;padding:30px 44px 60px;overflow:hidden;background:#ffffff;border:2px solid ${theme.accent}}
     .inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid ${theme.gold};pointer-events:none}
     .page-content{position:relative}
     table{width:100%;border-collapse:collapse;table-layout:fixed}
     table.letterhead td{border:0;padding:0;vertical-align:middle}
     .lh-logo{width:70px;text-align:left}.lh-right{text-align:right}
     .lh-logo img{width:60px;height:60px;object-fit:contain;display:inline-block}
-    .lh-center{text-align:center;padding:0 10px}
-    .praise{font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
-    .church{margin-top:3px;font-family:Georgia,'Times New Roman',serif;font-size:17.5px;font-weight:700;color:${theme.ink};line-height:1.2}
-    .movement{margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${theme.accent}}
-    table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:${theme.accent};vertical-align:middle}
+    .lh-center{text-align:center;padding:0 12px}
+    .praise{font-size:${isTa ? '11.5px' : '10px'};font-weight:800;letter-spacing:${isTa ? '0' : '2px'};text-transform:${isTa ? 'none' : 'uppercase'};color:#8b6a1c;line-height:1.4}
+    .church{margin-top:4px;font-family:${headingFont};font-size:${isTa ? '19px' : '18.5px'};font-weight:700;color:${theme.ink};line-height:1.3}
+    .movement{margin-top:3px;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${theme.accent}}
+    table.mini-header td{border:0;padding:0 0 6px;font-size:11.5px;color:${theme.accent};vertical-align:middle;font-family:${baseFont}}
     .mini-title{font-weight:800;color:${theme.ink}}
-    .mini-right{text-align:right;width:230px;color:#64748b !important;font-size:9.5px !important}
-    .gold-rule{height:2px;background:${theme.gold};margin:6px 0 8px}
-    .title-wrap{text-align:center;margin-bottom:7px}
-    .marker{display:inline-block;padding:2px 10px 3px;border-radius:3px;background:${theme.soft};border:1px solid ${theme.border};color:${theme.accent};font-size:8.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-    h1{margin:4px 0 0;color:${theme.ink};font:700 ${language === 'ta' ? '22px' : '26px'}/1.15 Georgia,serif}
-    .content{font-size:${language === 'ta' ? '10.3px' : '11.2px'};line-height:${language === 'ta' ? '1.42' : '1.4'};text-align:left}
-    .greeting{margin:0 0 7px;padding:6px 11px 7px;border-radius:5px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${language === 'ta' ? '10.7px' : '11.6px'};line-height:1.38}
-    p{margin:0 0 6px;color:#243530;text-align:justify}
-    blockquote{margin:0 0 7px;padding:5px 12px 6px;border-left:3.5px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font:italic ${language === 'ta' ? '10px' : '10.7px'}/1.38 Georgia,serif}
-    .point{margin:0 0 6px;padding:5px 10px 6px;border:1px solid #e2e8e5;border-left:3px solid ${theme.accent};border-radius:4px;background:#fcfdfd}
-    .point-head{display:table;width:100%;margin-bottom:1.5px}
-    .point-num{display:table-cell;width:20px;vertical-align:middle;font-size:9.5px;font-weight:800;color:${theme.accent}}
-    .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '10.3px' : '11.1px'};font-weight:800;color:${theme.ink}}
-    .point-body{margin:0;padding-left:20px;font-size:${language === 'ta' ? '9.8px' : '10.6px'};line-height:${language === 'ta' ? '1.4' : '1.38'};color:#2c3f39;text-align:justify}
-    table.page-footer{position:absolute;bottom:18px;left:40px;right:40px;width:710px;border-top:1px solid #d5e2dc}
-    table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#64748b}
-    .pf-right{text-align:right;font-weight:700;color:${theme.accent} !important;width:90px}
+    .mini-right{text-align:right;width:240px;color:#64748b !important;font-size:10px !important}
+    .gold-rule{height:2px;background:${theme.gold};margin:10px 0 14px}
+    .title-wrap{text-align:center;margin-bottom:14px}
+    .marker{display:inline-block;padding:${isTa ? '6px 16px' : '4px 14px'};border-radius:4px;background:${theme.soft};border:1px solid ${theme.border};color:${theme.accent};font-size:${isTa ? '10.5px' : '9.5px'};font-weight:800;letter-spacing:${isTa ? '0' : '1.6px'};text-transform:${isTa ? 'none' : 'uppercase'};line-height:1.35}
+    h1{margin:8px 0 0;color:${theme.ink};font-family:${headingFont};font-size:${isTa ? '25px' : '28px'};font-weight:700;line-height:1.3}
+    .content{font-size:${isTa ? '12.5px' : '13px'};line-height:${isTa ? '1.7' : '1.62'};text-align:left}
+    .greeting{margin:0 0 14px;padding:12px 16px;border-radius:6px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${isTa ? '13px' : '13.5px'};line-height:${isTa ? '1.65' : '1.55'};text-align:left}
+    p{margin:0 0 12px;color:#243530;text-align:${isTa ? 'left' : 'justify'};line-height:${isTa ? '1.7' : '1.62'}}
+    blockquote{margin:0 0 13px;padding:11px 16px;border-left:4px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font-family:${headingFont};font-style:${isTa ? 'normal' : 'italic'};font-size:${isTa ? '12px' : '12.8px'};line-height:${isTa ? '1.65' : '1.55'}}
+    .point{margin:0 0 12px;padding:11px 16px;border:1px solid #d9e4df;border-left:3.5px solid ${theme.accent};border-radius:5px;background:#fcfdfd}
+    .point-head{display:table;width:100%;margin-bottom:5px}
+    .point-num{display:table-cell;width:26px;vertical-align:top;padding-top:1px;font-size:12px;font-weight:800;color:${theme.accent}}
+    .point-title{display:table-cell;vertical-align:top;font-size:${isTa ? '12.8px' : '13.2px'};font-weight:800;color:${theme.ink};line-height:1.45}
+    .point-body{margin:0;padding-left:26px;font-size:${isTa ? '12px' : '12.6px'};line-height:${isTa ? '1.68' : '1.58'};color:#2c3f39;text-align:${isTa ? 'left' : 'justify'}}
+    table.page-footer{position:absolute;bottom:20px;left:44px;width:706px;border-top:1px solid #d5e2dc}
+    table.page-footer td{border:0;padding:6px 0 2px;font-size:9.5px;color:#64748b}
+    .pf-right{text-align:right;font-weight:700;color:${theme.accent} !important;width:110px}
   `
 
-  // Measure real rendered heights in a hidden 794px iframe so no page overflows or leaves large gaps
-  const INNER_H = 1122 - 4 - 24 - 50
-  const SAFETY_PX = 8
+  // Measure real rendered heights in a hidden 794px iframe so no page overflows or leaves awkward gaps
+  const INNER_H = 1122 - 4 - 30 - 60
+  const SAFETY_PX = 14
   let firstMax = 880
   let nextMax = 990
   const blockMarkup = blocks.map((item, idx) => renderBlock(item, idx === 0))
