@@ -221,8 +221,6 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
         movement: 'Youth Divine Movement',
         praise: 'கர்த்தருக்கு ஸ்தோத்திரம்',
         part: 'தொடர்ச்சி',
-        president: 'YDM தலைவர்',
-        pastor: 'சபை போதகர்',
         page: 'பக்கம்',
       }
     : {
@@ -230,8 +228,6 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
         movement: 'Youth Divine Movement',
         praise: 'Praise the Lord',
         part: 'Continued',
-        president: 'YDM President',
-        pastor: 'Church Pastor',
         page: 'Page',
       }
   const theme = isWelcome
@@ -271,12 +267,6 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
     </tr></table>
     <div class="gold-rule"></div>`
 
-  const signatures = `<table class="signatures"><tr>
-      <td><div class="sig-line">${escapeHtml(labels.president)}</div></td>
-      <td class="sig-gap"></td>
-      <td><div class="sig-line">${escapeHtml(labels.pastor)}</div></td>
-    </tr></table>`
-
   const pdfStyles = `
     @page{size:A4 portrait;margin:0}
     *{box-sizing:border-box}
@@ -308,10 +298,6 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
     .point-num{display:table-cell;width:22px;vertical-align:middle;font-size:10px;font-weight:800;color:${theme.accent}}
     .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '11.2px' : '11.8px'};font-weight:800;color:${theme.ink}}
     .point-body{margin:0;padding-left:22px;font-size:${language === 'ta' ? '10.6px' : '11.3px'};line-height:${language === 'ta' ? '1.5' : '1.44'};color:#2c3f39;text-align:justify}
-    table.signatures{margin-top:24px}
-    table.signatures td{border:0;padding:0;text-align:center;width:40%}
-    table.signatures td.sig-gap{width:20%}
-    .sig-line{border-top:1.5px solid ${theme.accent};padding-top:6px;font-size:10.5px;font-weight:700;color:${theme.ink}}
     table.page-footer{position:absolute;bottom:18px;left:40px;right:40px;width:710px;border-top:1px solid #d5e2dc}
     table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#64748b}
     .pf-right{text-align:right;font-weight:700;color:${theme.accent} !important;width:90px}
@@ -322,7 +308,6 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
   const SAFETY_PX = 8
   let firstMax = 880
   let nextMax = 990
-  let sigHeight = 52
   const blockMarkup = blocks.map((item, idx) => renderBlock(item, idx === 0))
   let blockHeights = blockMarkup.map(() => 64)
 
@@ -334,15 +319,13 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
     const doc = frame.contentDocument
     if (doc) {
       doc.open()
-      doc.write(`<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>${pdfStyles}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="first" style="display:flow-root">${firstHeader}</div><div data-m="next" style="display:flow-root">${nextHeader}</div><div class="content">${blockMarkup.map((html, idx) => `<div data-m-b="${idx}" style="display:flow-root">${html}</div>`).join('')}</div><div data-m="sig" style="display:flow-root">${signatures}</div></div></div></body></html>`)
+      doc.write(`<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>${pdfStyles}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="first" style="display:flow-root">${firstHeader}</div><div data-m="next" style="display:flow-root">${nextHeader}</div><div class="content">${blockMarkup.map((html, idx) => `<div data-m-b="${idx}" style="display:flow-root">${html}</div>`).join('')}</div></div></div></body></html>`)
       doc.close()
       const h = (selector: string) => Math.ceil(doc.querySelector(selector)?.getBoundingClientRect().height || 0)
       const firstH = h('[data-m="first"]')
       const nextH = h('[data-m="next"]')
-      const measuredSig = h('[data-m="sig"]')
       if (firstH > 0) firstMax = INNER_H - firstH - SAFETY_PX
       if (nextH > 0) nextMax = INNER_H - nextH - SAFETY_PX
-      if (measuredSig > 0) sigHeight = measuredSig
       blockHeights = blockMarkup.map((_, idx) => Math.ceil(h(`[data-m-b="${idx}"]`)) || 64)
     }
   } finally {
@@ -363,17 +346,13 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
       used += bh
     }
   })
-  if (used + sigHeight > maxFor(pages.length - 1)) {
-    pages.push([])
-  }
 
   const totalPages = pages.length
   const renderedPages = pages.map((items, pageIndex) => {
     const isFirst = pageIndex === 0
-    const isLast = pageIndex === totalPages - 1
     return `<article class="page">
       <div class="inner-border"></div>
-      <div class="page-content">${isFirst ? firstHeader : nextHeader}<section class="content">${items.join('')}</section>${isLast ? signatures : ''}</div>
+      <div class="page-content">${isFirst ? firstHeader : nextHeader}<section class="content">${items.join('')}</section></div>
       <table class="page-footer"><tr>
         <td>${escapeHtml(labels.ministry)} &middot; ${escapeHtml(labels.movement)} ${escapeHtml(year)}</td>
         <td class="pf-right">${escapeHtml(labels.page)} ${pageIndex + 1} / ${totalPages}</td>
