@@ -4,6 +4,7 @@ import { deleteProgramPoint, getMembers, getProgramPoints, saveProgramPoint, upd
 import { Member, ProgramPoint } from '../data/memberStore'
 import { currentYearDateBounds } from '../data/dateBounds'
 import { downloadHtmlPdf } from '../data/pdf'
+import { officialLetterheadCss, officialLetterheadHtml, waitAndPrintPopup } from '../data/reportHeader'
 
 const pointPrograms = ['Bible Reference', 'Bible Quiz', 'Song Survey']
 const memberNameCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
@@ -88,11 +89,13 @@ export default function AdminProgramPoints() {
 
   const exportPdf = () => {
     const rows = displayedPoints.map(point => `<tr><td>${escapeHtml(point.name)}</td><td>${escapeHtml(point.seniority || '—')}</td><td>${escapeHtml(point.program)}</td><td>${escapeHtml(point.date)}</td><td>${point.questionsAnswered}/5</td></tr>`).join('')
-    const html = `<html><head><title>JSC YDM Program Points</title><style>body{font-family:Arial;color:#071f19;padding:24px}h1{color:#087f5b}p{color:#64748b}table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:18px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#e8f5ef}</style></head><body><h1>JSC YDM Program Points Report</h1><p>${displayedPoints.length} records</p><table><thead><tr><th>Member</th><th>Seniority</th><th>Program</th><th>Date</th><th>Questions answered</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No program points.</td></tr>'}</tbody></table></body></html>`
+    const year = String(new Date().getFullYear())
+    const generatedOn = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date())
+    const html = `<html><head><meta charset="utf-8"><title>JSC YDM Program Points</title><style>body{font-family:Arial,sans-serif;color:#071f19;padding:24px;border:2px solid #0b5b49;margin:0}${officialLetterheadCss}h1{color:#087f5b;margin:0 0 4px;font-size:20px}p{color:#526c62;font-size:11px;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:16px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#e8f5ef}tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}@media print{@page{margin:10mm}body{border:2px solid #0b5b49;padding:18px}}</style></head><body>${officialLetterheadHtml('Program Points Report', year)}<p>${displayedPoints.length} records · Generated on ${escapeHtml(generatedOn)}</p><table><thead><tr><th>Member</th><th>Seniority</th><th>Program</th><th>Date</th><th>Questions answered</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No program points.</td></tr>'}</tbody></table></body></html>`
     if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) { void downloadHtmlPdf(html, 'jsc-ydm-program-points-report.pdf').catch(() => setMessage('PDF export failed. Please try again.')); return }
     const popup = window.open('', '_blank')
     if (!popup) { setMessage('Please allow pop-ups to export the PDF.'); return }
-    popup.document.write(html); popup.document.close(); setTimeout(() => { popup.focus(); popup.print() }, 150)
+    popup.document.open(); popup.document.write(html); popup.document.close(); waitAndPrintPopup(popup)
   }
 
   const exportCsv = () => {

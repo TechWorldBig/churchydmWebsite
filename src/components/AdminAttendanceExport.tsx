@@ -1,6 +1,7 @@
 import { Download } from 'lucide-react'
 import { AttendanceRecord, Member } from '../data/memberStore'
 import { downloadHtmlPdf } from '../data/pdf'
+import { officialLetterheadCss, officialLetterheadHtml, waitAndPrintPopup } from '../data/reportHeader'
 
 const esc = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const normalizeSeniority = (value: string) => value.trim().toLocaleLowerCase()
@@ -20,11 +21,13 @@ export default function AdminAttendanceExport({ members, records }: { members: M
       const rows = groupRecords.map(record => `<tr><td>${esc(memberNames.get(record.memberId) || record.name)}</td><td>${esc(record.date)}</td><td>${record.present ? 'Present' : 'Absent'}</td><td>${esc(record.note || '—')}</td></tr>`).join('')
       return `<h2>${seniority}</h2>${summary}<table><thead><tr><th>Member</th><th>Date</th><th>Status</th><th>Note</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No attendance records.</td></tr>'}</tbody></table>`
     }).join('')
-    const html = `<html><head><title>JSC YDM Attendance</title><style>body{font-family:Arial;color:#071f19;padding:24px}h1{color:#087f5b}h2{margin-top:28px;color:#087f5b}p{color:#64748b}table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:18px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#e8f5ef}</style></head><body><h1>JSC YDM Attendance Report</h1><p>${members.length} members · ${records.length} records</p>${groups}</body></html>`
+    const year = String(new Date().getFullYear())
+    const generatedOn = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date())
+    const html = `<html><head><meta charset="utf-8"><title>JSC YDM Attendance</title><style>body{font-family:Arial,sans-serif;color:#071f19;padding:24px;border:2px solid #0b5b49;margin:0}${officialLetterheadCss}h1{color:#087f5b;margin:0 0 4px;font-size:20px}h2{margin:20px 0 6px;color:#087f5b;font-size:15px;border-bottom:1px solid #d8e6df;padding-bottom:4px}p{color:#526c62;font-size:11px;margin:0 0 10px}table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:14px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#e8f5ef}tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}@media print{@page{margin:10mm}body{border:2px solid #0b5b49;padding:18px}}</style></head><body>${officialLetterheadHtml('Attendance Report', year)}<p>${members.length} members · ${records.length} records · Generated on ${esc(generatedOn)}</p>${groups}</body></html>`
     if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) { void downloadHtmlPdf(html, 'jsc-ydm-attendance-report.pdf').catch(() => undefined); return }
     const popup = window.open('', '_blank')
     if (!popup) return
-    popup.document.write(html); popup.document.close(); setTimeout(() => { popup.focus(); popup.print() }, 150)
+    popup.document.open(); popup.document.write(html); popup.document.close(); waitAndPrintPopup(popup)
   }
   return <button onClick={download} className="secondary-dark-btn justify-center"><Download size={17} /> Export PDF</button>
 }
