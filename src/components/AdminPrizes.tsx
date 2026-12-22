@@ -360,7 +360,7 @@ tbody tr:nth-child(even){background:#f8fbfa}
 .badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
 .badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
 .empty{text-align:center;color:#64748b;font-style:italic;padding:8px}
-table.signatures{width:100%;border-collapse:collapse;margin-top:24px}
+table.signatures{position:absolute;bottom:54px;left:28px;right:28px;width:734px;border-collapse:collapse;margin:0}
 table.signatures td{border:0;padding:0;text-align:center;width:40%}
 table.signatures td.sig-gap{width:20%}
 .sig-line{border-top:1.5px solid #0b5b49;padding-top:6px;font-size:10.5px;font-weight:700;color:#12352d;letter-spacing:.4px}
@@ -441,7 +441,7 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
       const blocksMarkup = sections.map((section, idx) =>
         `<div data-m-sec="${idx}">${renderBlock(section, section.rows, false)}</div>`).join('')
       doc.open()
-      doc.write(`<!doctype html><html><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="full" style="display:flow-root">${fullHeader}</div><div data-m="mini" style="display:flow-root">${miniHeader}</div>${blocksMarkup}<div data-m="sig" style="display:flow-root">${signatures}</div></div></div></body></html>`)
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="full" style="display:flow-root">${fullHeader}</div><div data-m="mini" style="display:flow-root">${miniHeader}</div>${blocksMarkup}<div data-m="sig" style="display:flow-root">${signatures.replace('class="signatures"', 'class="signatures" style="position:static;width:100%"')}</div></div></div></body></html>`)
       doc.close()
 
       const measureOuter = (el: Element | null) => {
@@ -462,7 +462,7 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
       if (fullH > 0) firstPageMax = INNER_PAGE_H - fullH - SAFETY_PX
       if (miniH > 0) nextPageMax = INNER_PAGE_H - miniH - SAFETY_PX
       const sigH = Math.ceil(measureOuter(sigEl))
-      if (sigH > 0) signatureHeight = sigH
+      if (sigH > 0) signatureHeight = sigH + 24
 
       sections.forEach((section, idx) => {
         const wrapper = doc.querySelector(`[data-m-sec="${idx}"]`)
@@ -554,8 +554,8 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
       <div class="page-content">
         ${isFirst ? fullHeader : miniHeader}
         ${blocks.join('')}
-        ${isLast ? signatures : ''}
       </div>
+      ${isLast ? signatures : ''}
       <table class="page-footer"><tr>
         <td>JSC Youth Divine Movement &middot; Annual Prize List ${escapeHtml(year)} &middot; Generated on ${escapeHtml(generatedOn)}</td>
         <td class="pf-right">Page ${index + 1} of ${totalPages}</td>
