@@ -86,23 +86,116 @@ const certificateOrnamentDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURI
   `<svg viewBox="0 0 800 112" width="800" height="112" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#b99746" stroke-width="4"><path d="M18 56h154c45 0 78-10 112-32 24 5 40 15 61 26 18 9 30 7 55 7M782 56H628c-45 0-78-10-112-32-24 5-40 15-61 26-18 9-30 7-55 7"/><path d="M400 14c10 20 22 32 41 42-19 10-31 22-41 42-10-20-22-32-41-42 19-10 31-22 41-42Z"/></g><g fill="#b99746"><circle cx="18" cy="56" r="6"/><circle cx="782" cy="56" r="6"/><circle cx="400" cy="56" r="8"/><path d="M282 24c-14-20-34-18-52-7 17 4 28 10 36 20M518 24c14-20 34-18 52-7-17 4-28 10-36 20M323 43c-7-22-28-25-49-19 16 8 26 16 32 29M477 43c7-22 28-25 49-19-16 8-26 16-32 29M282 88c-14 20-34 18-52 7 17-4 28-10 36-20M518 88c14 20 34 18 52 7-17-4-28-10-36-20M323 69c-7 22-28 25-49 19 16-8 26-16 32-29M477 69c7 22 28 25 49 19-16-8-26-16-32-29"/></g></svg>`,
 )}`
 
+const certificateFrameDataUrl = (isLeadership: boolean) => {
+  const w = 1120
+  const h = 792
+  const svg = isLeadership
+    ? `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fcfaff"/>
+            <stop offset="52%" stop-color="#ede7f6"/>
+            <stop offset="100%" stop-color="#d8cbe9"/>
+          </linearGradient>
+          <radialGradient id="cg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#392358" stop-opacity="0.18"/>
+            <stop offset="75%" stop-color="#392358" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#392358" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="innerClip"><rect x="27" y="27" width="${w - 54}" height="${h - 54}"/></clipPath>
+          <clipPath id="artClip"><rect x="36" y="36" width="${w - 72}" height="${h - 72}"/></clipPath>
+        </defs>
+        <rect width="${w}" height="${h}" fill="#102a43"/>
+        <rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="#d4af37"/>
+        <rect x="13" y="13" width="${w - 26}" height="${h - 26}" fill="#fcfaff"/>
+        <rect x="22" y="22" width="${w - 44}" height="${h - 44}" fill="#102a43"/>
+        <rect x="23" y="23" width="${w - 46}" height="${h - 46}" fill="url(#bg)"/>
+        <g clip-path="url(#innerClip)">
+          <rect x="25" y="25" width="${w - 50}" height="${h - 50}" fill="none" stroke="#2e1a4d" stroke-width="3"/>
+          <rect x="28" y="28" width="${w - 56}" height="${h - 56}" fill="none" stroke="#d4af37" stroke-width="2"/>
+          <rect x="30" y="30" width="${w - 60}" height="${h - 60}" fill="none" stroke="#fcfaff" stroke-opacity="0.92" stroke-width="5"/>
+          <ellipse cx="27" cy="27" rx="92" ry="70" fill="url(#cg)"/>
+          <ellipse cx="${w - 27}" cy="27" rx="92" ry="70" fill="url(#cg)"/>
+          <ellipse cx="27" cy="${h - 27}" rx="92" ry="70" fill="url(#cg)"/>
+          <ellipse cx="${w - 27}" cy="${h - 27}" rx="92" ry="70" fill="url(#cg)"/>
+        </g>
+        <g clip-path="url(#artClip)">
+          <polygon points="36,36 74,36 36,74" fill="#392358"/>
+          <polygon points="36,74 74,36 81,36 36,81" fill="#d4af37"/>
+          <polygon points="${w - 36},36 ${w - 74},36 ${w - 36},74" fill="#392358"/>
+          <polygon points="${w - 36},74 ${w - 74},36 ${w - 81},36 ${w - 36},81" fill="#d4af37"/>
+          <polygon points="36,${h - 36} 74,${h - 36} 36,${h - 74}" fill="#392358"/>
+          <polygon points="36,${h - 74} 74,${h - 36} 81,${h - 36} 36,${h - 81}" fill="#d4af37"/>
+          <polygon points="${w - 36},${h - 36} ${w - 74},${h - 36} ${w - 36},${h - 74}" fill="#392358"/>
+          <polygon points="${w - 36},${h - 74} ${w - 74},${h - 36} ${w - 81},${h - 36} ${w - 36},${h - 81}" fill="#d4af37"/>
+        </g>
+        <rect x="36" y="36" width="${w - 72}" height="${h - 72}" fill="none" stroke="#d4af37" stroke-opacity="0.78" stroke-width="1.2"/>
+      </svg>`
+    : `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fffdf7"/>
+            <stop offset="52%" stop-color="#fff8e7"/>
+            <stop offset="100%" stop-color="#f3e5c8"/>
+          </linearGradient>
+          <clipPath id="innerClip"><rect x="27" y="27" width="${w - 54}" height="${h - 54}"/></clipPath>
+          <clipPath id="artClip"><rect x="36" y="36" width="${w - 72}" height="${h - 72}"/></clipPath>
+        </defs>
+        <rect width="${w}" height="${h}" fill="#071f19"/>
+        <rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="#e3bc62"/>
+        <rect x="13" y="13" width="${w - 26}" height="${h - 26}" fill="#fffdf7"/>
+        <rect x="22" y="22" width="${w - 44}" height="${h - 44}" fill="#c4a04d"/>
+        <rect x="23" y="23" width="${w - 46}" height="${h - 46}" fill="url(#bg)"/>
+        <g clip-path="url(#innerClip)">
+          <circle cx="27" cy="27" r="95" fill="#087f5b" fill-opacity="0.16"/>
+          <circle cx="27" cy="27" r="70" fill="none" stroke="#087f5b" stroke-opacity="0.22" stroke-width="1.5"/>
+          <circle cx="${w - 27}" cy="27" r="95" fill="#087f5b" fill-opacity="0.16"/>
+          <circle cx="${w - 27}" cy="27" r="70" fill="none" stroke="#087f5b" stroke-opacity="0.22" stroke-width="1.5"/>
+          <circle cx="27" cy="${h - 27}" r="95" fill="#087f5b" fill-opacity="0.16"/>
+          <circle cx="27" cy="${h - 27}" r="70" fill="none" stroke="#087f5b" stroke-opacity="0.22" stroke-width="1.5"/>
+          <circle cx="${w - 27}" cy="${h - 27}" r="95" fill="#087f5b" fill-opacity="0.16"/>
+          <circle cx="${w - 27}" cy="${h - 27}" r="70" fill="none" stroke="#087f5b" stroke-opacity="0.22" stroke-width="1.5"/>
+          <rect x="25" y="25" width="${w - 50}" height="${h - 50}" fill="none" stroke="#0d5b46" stroke-width="3"/>
+          <rect x="28" y="28" width="${w - 56}" height="${h - 56}" fill="none" stroke="#d2ae54" stroke-width="2"/>
+          <rect x="30" y="30" width="${w - 60}" height="${h - 60}" fill="none" stroke="#fffdf7" stroke-opacity="0.92" stroke-width="5"/>
+        </g>
+        <g clip-path="url(#artClip)">
+          <polygon points="36,36 62,36 36,62" fill="#0d6b50"/>
+          <polygon points="36,62 62,36 66,36 36,66" fill="#d2ae54"/>
+          <polygon points="${w - 36},36 ${w - 62},36 ${w - 36},62" fill="#0d6b50"/>
+          <polygon points="${w - 36},62 ${w - 62},36 ${w - 66},36 ${w - 36},66" fill="#d2ae54"/>
+          <polygon points="36,${h - 36} 62,${h - 36} 36,${h - 62}" fill="#0d6b50"/>
+          <polygon points="36,${h - 62} 62,${h - 36} 66,${h - 36} 36,${h - 66}" fill="#d2ae54"/>
+          <polygon points="${w - 36},${h - 36} ${w - 62},${h - 36} ${w - 36},${h - 62}" fill="#0d6b50"/>
+          <polygon points="${w - 36},${h - 62} ${w - 62},${h - 36} ${w - 66},${h - 36} ${w - 36},${h - 66}" fill="#d2ae54"/>
+        </g>
+        <rect x="36" y="36" width="${w - 72}" height="${h - 72}" fill="none" stroke="#b99746" stroke-opacity="0.78" stroke-width="1.2"/>
+      </svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 const certificateCanvasDocument = (award: CertificateAward) => {
   const widthPx = 1120
   const heightPx = 792
+  const isLeadership = award.kind === 'appreciation'
   const pxCss = toFixedPxCss(certificateCss, widthPx)
     .replace('container-type:inline-size;', '')
     .replace(/aspect-ratio:[^;]+;/, `width:${widthPx}px;height:${heightPx}px;`)
     .replace(/background:conic-gradient\([^;]+;/, '')
     .replace(/background:radial-gradient\([^;]+;/, '')
     .replace(/mix-blend-mode:multiply/, 'mix-blend-mode:normal')
+  const frameUrl = certificateFrameDataUrl(isLeadership)
   const markup = certificateMarkup(award).replaceAll(
     certificateOrnament,
     `<img class="ydm-cert-ornament" src="${certificateOrnamentDataUrl}" alt="">`,
   )
   const canvasFixes = `
-    .ydm-certificate{width:${widthPx}px!important;height:${heightPx}px!important;min-width:0!important;aspect-ratio:auto!important;display:block!important;position:relative!important}
-    .ydm-certificate::after{background:none!important}
-    .ydm-cert-top{padding:40px 112px 0!important}
+    .ydm-certificate{width:${widthPx}px!important;height:${heightPx}px!important;min-width:0!important;aspect-ratio:auto!important;display:block!important;position:relative!important;border:0!important;box-shadow:none!important;background:#fff!important}
+    .ydm-certificate::before,.ydm-certificate::after{display:none!important;content:none!important}
+    .ydm-cert-frame-bg{position:absolute!important;top:0!important;left:0!important;width:${widthPx}px!important;height:${heightPx}px!important;z-index:0!important;display:block!important;pointer-events:none!important}
+    .ydm-certificate>header,.ydm-certificate>.ydm-cert-main{position:relative!important;z-index:1!important}
+    .ydm-cert-top{padding:44px 112px 0!important}
+    .ydm-cert-emblem,.ydm-cert-logo{top:46px!important}
     .ydm-cert-main{margin:12px 0 0!important;padding:0 67px!important}
     .ydm-cert-ornament{display:block!important;width:440px!important;height:62px!important;margin:0 auto 4px!important;object-fit:contain!important}
     .ydm-cert-name + .ydm-cert-ornament,.ydm-cert-name-row + .ydm-cert-ornament{width:380px!important;height:52px!important;margin:18px auto 8px!important}
@@ -114,7 +207,7 @@ const certificateCanvasDocument = (award: CertificateAward) => {
     .ydm-cert-badge{position:absolute!important;right:0!important;top:-66px!important;transform:none!important;width:176px!important;height:176px!important}
     .ydm-cert-reason{margin:4px auto 0!important}
     .ydm-cert-detail{display:inline-block!important;margin:14px 0 0!important;padding:2px 24px 12px!important;line-height:1.1!important;vertical-align:middle!important}
-    .ydm-cert-bottom{position:absolute!important;left:0!important;right:0!important;bottom:34px!important;display:table!important;width:100%!important;padding:0 78px!important;margin:0!important}
+    .ydm-cert-bottom{position:absolute!important;z-index:1!important;left:0!important;right:0!important;bottom:48px!important;display:table!important;width:100%!important;padding:0 84px!important;margin:0!important}
     .ydm-cert-signature{display:table-cell!important;width:27%!important;border-top:0!important;padding:0!important;vertical-align:bottom!important;font-size:15px!important;line-height:1.35!important}
     .ydm-cert-signature:first-child{text-align:left!important}
     .ydm-cert-signature:last-child{text-align:right!important}
@@ -123,6 +216,10 @@ const certificateCanvasDocument = (award: CertificateAward) => {
     .ydm-certificate--leadership .ydm-cert-sig-line{border-top-color:#392358!important}
   `
   const fixedMarkup = markup
+    .replace(
+      /(<article class="ydm-certificate[^"]*"[^>]*>)/,
+      `$1<img class="ydm-cert-frame-bg" src="${frameUrl}" alt="">`,
+    )
     .replace(
       '<footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer>',
       '<footer class="ydm-cert-bottom"><div class="ydm-cert-signature"><span class="ydm-cert-sig-line">YDM President<br>Signature</span></div><div class="ydm-cert-sig-spacer"></div><div class="ydm-cert-signature"><span class="ydm-cert-sig-line">Church Pastor<br>Signature</span></div></footer>',
