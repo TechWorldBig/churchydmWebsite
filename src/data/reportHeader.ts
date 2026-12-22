@@ -1,5 +1,5 @@
-import churchEmblem from '../assets/jsc-kollemcode-emblem-transparent.png'
-import ydmLogo from '../assets/jsc-ydm-logo-certificate.png'
+const churchEmblem = new URL('../assets/jsc-kollemcode-emblem-transparent.png', import.meta.url).href
+const ydmLogo = new URL('../assets/jsc-ydm-logo-certificate.png', import.meta.url).href
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character)

@@ -61,9 +61,9 @@ export const attendanceReport = (members: Member[], records: AttendanceRecord[])
       const percentage = totalRelevantDays ? Math.round((presentDays.size / totalRelevantDays) * 100) : 100
 
       return [{ member, seniority: targetSeniority, absent, percentage }]
-    }).filter(item => item.absent <= 2)
+    }).filter(item => item.absent <= 1)
 
-    return [0, 1, 2].map(absent => {
+    return [0, 1].map(absent => {
       const rows = summaries.filter(item => item.absent === absent).sort((a, b) => a.member.name.localeCompare(b.member.name))
       const bodyRows = rows.length
         ? rows.map(row => `<tr><td>${esc(row.member.name)}</td><td>${esc(row.seniority)}</td><td>${row.percentage}%</td></tr>`).join('')

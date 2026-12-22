@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { attendanceReport } from '../src/components/AdminReports'
 import type { AttendanceRecord, Member } from '../src/data/memberStore'
 
-test('attendance PDF includes Senior 2 days absent under Senior members · 2 days absent', () => {
+test('attendance PDF excludes 2 days absent members and tiers', () => {
   const members: Member[] = [
     { id: 'senior-1', name: 'Jayan', role: 'President', email: '', phone: '', address: '', gender: 'Male', seniority: 'Senior', dateOfBirth: '', focus: '', photo: '' },
     { id: 'senior-2', name: 'Kabin', role: 'Member', email: '', phone: '', address: '', gender: 'Female', seniority: 'senior', dateOfBirth: '', focus: '', photo: '' },
@@ -15,7 +15,7 @@ test('attendance PDF includes Senior 2 days absent under Senior members · 2 day
     { id: 'a2', memberId: 'senior-1', name: 'Jayan', date: '2026-01-11', present: true, note: '' },
     { id: 'a3', memberId: 'senior-1', name: 'Jayan', date: '2026-01-18', present: true, note: '' },
 
-    // Senior 2 (Kabin): 2 days absent (present on 1 date, absent on 2 dates)
+    // Senior 2 (Kabin): 2 days absent (excluded)
     { id: 'a4', memberId: 'senior-2', name: 'Kabin', date: '2026-01-04', present: true, note: '' },
     { id: 'a5', memberId: 'senior-2', name: 'Kabin', date: '2026-01-11', present: false, note: 'Sick' },
     { id: 'a6', memberId: 'senior-2', name: 'Kabin', date: '2026-01-18', present: false, note: 'Out of station' },
@@ -28,22 +28,21 @@ test('attendance PDF includes Senior 2 days absent under Senior members · 2 day
 
   const html = attendanceReport(members, records)
 
-  // Senior sections
+  // Senior sections (0 and 1 day absent only)
   expect(html).toContain('Senior members · Present every day')
   expect(html).toContain('Jayan')
+  expect(html).toContain('Senior members · 1 day absent')
+  expect(html).not.toContain('2 days absent')
+  expect(html).not.toContain('Kabin')
 
-  expect(html).toContain('Senior members · 2 days absent')
-  expect(html).toContain('Kabin')
-
-  // Junior sections
+  // Junior sections (0 and 1 day absent only)
   expect(html).toContain('Junior members · Present every day')
   expect(html).toContain('Junior members · 1 day absent')
   expect(html).toContain('Mary')
-  expect(html).toContain('Junior members · 2 days absent')
   expect(html).toContain('No qualifying members')
 })
 
-test('attendance PDF always includes all award tiers even when a tier has no qualifying members', () => {
+test('attendance PDF includes Present every day and 1 day absent tiers even when empty', () => {
   const members: Member[] = [
     { id: 'senior-1', name: 'Abhishek M A', role: 'Leader', email: '', phone: '', address: '', gender: 'Male', seniority: 'Senior', dateOfBirth: '', focus: '', photo: '' },
     { id: 'senior-2', name: 'Jeba Kiruba', role: 'Member', email: '', phone: '', address: '', gender: 'Female', seniority: 'Senior', dateOfBirth: '', focus: '', photo: '' },
@@ -58,15 +57,15 @@ test('attendance PDF always includes all award tiers even when a tier has no qua
 
   const html = attendanceReport(members, records)
 
-  // Every tier must always be present in the report
   expect(html).toContain('Senior members · Present every day')
   expect(html).toContain('Abhishek M A')
 
   expect(html).toContain('Senior members · 1 day absent')
   expect(html).toContain('Jeba Kiruba')
 
-  // Crucial check: 2 days absent header must ALWAYS show, never omitted!
-  expect(html).toContain('Senior members · 2 days absent')
+  expect(html).toContain('Junior members · Present every day')
+  expect(html).toContain('Junior members · 1 day absent')
+  expect(html).not.toContain('2 days absent')
   expect(html).toContain('No qualifying members')
 })
 
