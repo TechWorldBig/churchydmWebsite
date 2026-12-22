@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
 import { getAttendance, getMembers, getProgramPoints } from '../data/api'
 import { getCertificateAwards, type CertificateAward } from '../data/certificates'
-import { downloadHtmlPdf } from '../data/pdf'
+import { downloadHtmlJpg, downloadHtmlPdf } from '../data/pdf'
 import type { AttendanceRecord, Member, ProgramPoint } from '../data/memberStore'
 import churchEmblem from '../assets/jsc-kollemcode-emblem-transparent.png'
 import ydmLogo from '../assets/jsc-ydm-logo-certificate.png'
@@ -79,6 +79,57 @@ export function certificateDocument(award: CertificateAward) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(award.member.name)} · ${escapeHtml(award.title)} · JSC YDM</title><style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;background:#fff}${certificateCss}</style></head><body>${certificateMarkup(award)}</body></html>`
 }
 
+const toFixedPxCss = (css: string, widthPx: number) =>
+  css.replace(/(-?\d*\.?\d+)cqw/g, (_, value) => `${(Number(value) * widthPx / 100).toFixed(2)}px`)
+
+const certificateOrnamentDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  `<svg viewBox="0 0 800 112" width="800" height="112" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#b99746" stroke-width="4"><path d="M18 56h154c45 0 78-10 112-32 24 5 40 15 61 26 18 9 30 7 55 7M782 56H628c-45 0-78-10-112-32-24 5-40 15-61 26-18 9-30 7-55 7"/><path d="M400 14c10 20 22 32 41 42-19 10-31 22-41 42-10-20-22-32-41-42 19-10 31-22 41-42Z"/></g><g fill="#b99746"><circle cx="18" cy="56" r="6"/><circle cx="782" cy="56" r="6"/><circle cx="400" cy="56" r="8"/><path d="M282 24c-14-20-34-18-52-7 17 4 28 10 36 20M518 24c14-20 34-18 52-7-17 4-28 10-36 20M323 43c-7-22-28-25-49-19 16 8 26 16 32 29M477 43c7-22 28-25 49-19-16 8-26 16-32 29M282 88c-14 20-34 18-52 7 17-4 28-10 36-20M518 88c14 20 34 18 52 7-17-4-28-10-36-20M323 69c-7 22-28 25-49 19 16-8 26-16 32-29M477 69c7 22 28 25 49 19-16-8-26-16-32-29"/></g></svg>`,
+)}`
+
+const certificateCanvasDocument = (award: CertificateAward) => {
+  const widthPx = 1120
+  const heightPx = 792
+  const pxCss = toFixedPxCss(certificateCss, widthPx)
+    .replace('container-type:inline-size;', '')
+    .replace(/aspect-ratio:[^;]+;/, `width:${widthPx}px;height:${heightPx}px;`)
+    .replace(/background:conic-gradient\([^;]+;/, '')
+    .replace(/background:radial-gradient\([^;]+;/, '')
+    .replace(/mix-blend-mode:multiply/, 'mix-blend-mode:normal')
+  const markup = certificateMarkup(award).replaceAll(
+    certificateOrnament,
+    `<img class="ydm-cert-ornament" src="${certificateOrnamentDataUrl}" alt="">`,
+  )
+  const canvasFixes = `
+    .ydm-certificate{width:${widthPx}px!important;height:${heightPx}px!important;min-width:0!important;aspect-ratio:auto!important;display:block!important;position:relative!important}
+    .ydm-certificate::after{background:none!important}
+    .ydm-cert-top{padding:40px 112px 0!important}
+    .ydm-cert-main{margin:12px 0 0!important;padding:0 67px!important}
+    .ydm-cert-ornament{display:block!important;width:440px!important;height:62px!important;margin:0 auto 4px!important;object-fit:contain!important}
+    .ydm-cert-name + .ydm-cert-ornament,.ydm-cert-name-row + .ydm-cert-ornament{width:380px!important;height:52px!important;margin:18px auto 8px!important}
+    .ydm-cert-title{margin:4px 0 14px!important;line-height:1.1!important}
+    .ydm-cert-intro{margin:0 0 8px!important}
+    .ydm-cert-name{margin:10px auto 4px!important}
+    .ydm-cert-name-row{position:relative!important;display:block!important;width:90%!important;margin:0 auto!important;padding:0 195px!important;text-align:center!important}
+    .ydm-cert-name-row .ydm-cert-name{margin:10px auto 4px!important}
+    .ydm-cert-badge{position:absolute!important;right:0!important;top:-66px!important;transform:none!important;width:176px!important;height:176px!important}
+    .ydm-cert-reason{margin:4px auto 0!important}
+    .ydm-cert-detail{display:inline-block!important;margin:14px 0 0!important;padding:2px 24px 12px!important;line-height:1.1!important;vertical-align:middle!important}
+    .ydm-cert-bottom{position:absolute!important;left:0!important;right:0!important;bottom:34px!important;display:table!important;width:100%!important;padding:0 78px!important;margin:0!important}
+    .ydm-cert-signature{display:table-cell!important;width:27%!important;border-top:0!important;padding:0!important;vertical-align:bottom!important;font-size:15px!important;line-height:1.35!important}
+    .ydm-cert-signature:first-child{text-align:left!important}
+    .ydm-cert-signature:last-child{text-align:right!important}
+    .ydm-cert-sig-spacer{display:table-cell!important;width:46%!important}
+    .ydm-cert-sig-line{display:inline-block!important;width:240px!important;border-top:1.5px solid #071f19!important;padding-top:8px!important}
+    .ydm-certificate--leadership .ydm-cert-sig-line{border-top-color:#392358!important}
+  `
+  const fixedMarkup = markup
+    .replace(
+      '<footer class="ydm-cert-bottom"><div class="ydm-cert-signature">YDM President<br>Signature</div><div class="ydm-cert-signature">Church Pastor<br>Signature</div></footer>',
+      '<footer class="ydm-cert-bottom"><div class="ydm-cert-signature"><span class="ydm-cert-sig-line">YDM President<br>Signature</span></div><div class="ydm-cert-sig-spacer"></div><div class="ydm-cert-signature"><span class="ydm-cert-sig-line">Church Pastor<br>Signature</span></div></footer>',
+    )
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;padding:0;width:${widthPx}px;height:${heightPx}px;background:#fff;overflow:hidden}${pxCss}${canvasFixes}</style></head><body>${fixedMarkup}</body></html>`
+}
+
 export default function AdminCertificates() {
   const [members, setMembers] = useState<Member[]>([])
   const [records, setRecords] = useState<AttendanceRecord[]>([])
@@ -110,15 +161,38 @@ export default function AdminCertificates() {
   const selectedAppreciation = appreciationAwards.find(award => award.id === selectedAppreciationId) || appreciationAwards[0]
   const [selectedOverallId, setSelectedOverallId] = useState('')
   const selectedOverall = overallAwards.find(award => award.id === selectedOverallId) || overallAwards[0]
+  const [downloadingJpgId, setDownloadingJpgId] = useState('')
+
+  const certBaseName = (award: CertificateAward) =>
+    `jsc-ydm-${award.kind}-certificate-${award.member.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`
 
   const download = (award: CertificateAward) => {
-    if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) { void downloadHtmlPdf(certificateDocument(award), `jsc-ydm-${award.kind}-certificate-${award.member.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`).catch(() => setError('PDF download failed. Please try again.')); return }
+    setError('')
+    if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) { void downloadHtmlPdf(certificateCanvasDocument(award), `${certBaseName(award)}.pdf`, 'a4-landscape', '.ydm-certificate').catch(() => setError('PDF download failed. Please try again.')); return }
     const popup = window.open('', '_blank')
     if (!popup) { setError('Allow pop-ups for this site, then try Download PDF again.'); return }
     popup.document.open(); popup.document.write(certificateDocument(award)); popup.document.close()
     const images = [...popup.document.images]
     void Promise.all(images.map(image => image.complete ? Promise.resolve() : new Promise<void>(resolve => { image.onload = () => resolve(); image.onerror = () => resolve() })))
       .then(() => { if (!popup.closed) { popup.focus(); popup.print() } })
+  }
+
+  const downloadJpg = async (award: CertificateAward) => {
+    setError('')
+    setDownloadingJpgId(award.id)
+    try {
+      await downloadHtmlJpg(certificateCanvasDocument(award), `${certBaseName(award)}.jpg`, {
+        width: 1120,
+        height: 792,
+        selector: '.ydm-certificate',
+        scale: 2,
+        quality: 0.94,
+      })
+    } catch {
+      setError('JPG download failed. Please try again.')
+    } finally {
+      setDownloadingJpgId('')
+    }
   }
 
   return <section className="soft-card admin-certificates" aria-labelledby="admin-certificates-title">
@@ -132,7 +206,7 @@ export default function AdminCertificates() {
       <p className="mt-6 text-sm font-bold text-slate-700">{visibleAwards.length} certificate{visibleAwards.length === 1 ? '' : 's'} ready</p>
       <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
         <div className="max-h-[36rem] space-y-2 overflow-y-auto pr-1" aria-label="Eligible certificate recipients">{visibleAwards.map(award => <button type="button" key={award.id} onClick={() => setSelectedId(award.id)} aria-pressed={selected?.id === award.id} className={`w-full cursor-pointer rounded-2xl border p-4 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${selected?.id === award.id ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50'}`}><span className="block font-black text-slate-900">{award.member.name}</span><span className="mt-1 block text-sm font-semibold text-emerald-800">{award.title}</span><span className="mt-1 block text-xs text-slate-500">{award.detail}</span></button>)}</div>
-        {selected && <div className="min-w-0"><div className="overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-2" tabIndex={0} aria-label="Certificate preview. Scroll horizontally to see the full certificate."><style>{certificateCss}</style><div dangerouslySetInnerHTML={{ __html: certificateMarkup(selected) }} /></div><div className="mt-4 flex justify-end"><button type="button" onClick={() => download(selected)} className="primary-btn"><Download size={17} /> Download PDF</button></div></div>}
+        {selected && <div className="min-w-0"><div className="overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-2" tabIndex={0} aria-label="Certificate preview. Scroll horizontally to see the full certificate."><style>{certificateCss}</style><div dangerouslySetInnerHTML={{ __html: certificateMarkup(selected) }} /></div><div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void downloadJpg(selected)} disabled={downloadingJpgId === selected.id} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><Download size={17} /> {downloadingJpgId === selected.id ? 'Creating JPG…' : 'Download JPG'}</button><button type="button" onClick={() => download(selected)} className="primary-btn"><Download size={17} /> Download PDF</button></div></div>}
       </div>
     </>}
     {!loading && !error && <section className="mt-8 rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5" aria-labelledby="admin-appreciation-title">
@@ -142,12 +216,12 @@ export default function AdminCertificates() {
       </div>
       {!appreciationAwards.length ? <p className="mt-5 rounded-2xl border border-dashed border-emerald-200 bg-white/70 p-5 text-sm text-slate-600">No named leaders or office holders are available for {year} yet.</p> : <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
         <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1" aria-label="Leadership appreciation recipients">{appreciationAwards.map(award => <button type="button" key={award.id} onClick={() => setSelectedAppreciationId(award.id)} aria-pressed={selectedAppreciation?.id === award.id} className={`w-full cursor-pointer rounded-2xl border p-4 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${selectedAppreciation?.id === award.id ? 'border-emerald-600 bg-white' : 'border-emerald-100 bg-white/70 hover:border-emerald-300 hover:bg-white'}`}><span className="block font-black text-slate-900">{award.member.name}</span><span className="mt-1 block text-sm font-semibold text-emerald-800">{award.member.role}</span><span className="mt-1 block text-xs text-slate-500">{award.detail}</span></button>)}</div>
-        {selectedAppreciation && <div className="min-w-0"><div className="overflow-x-auto rounded-2xl border border-emerald-100 bg-white p-2" tabIndex={0} aria-label="Leadership appreciation certificate preview. Scroll horizontally to see the full certificate."><style>{certificateCss}</style><div dangerouslySetInnerHTML={{ __html: certificateMarkup(selectedAppreciation) }} /></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">This certificate recognizes faithful leadership and service throughout the selected year.</p><button type="button" onClick={() => download(selectedAppreciation)} className="primary-btn"><Download size={17} /> Download appreciation PDF</button></div></div>}
+        {selectedAppreciation && <div className="min-w-0"><div className="overflow-x-auto rounded-2xl border border-emerald-100 bg-white p-2" tabIndex={0} aria-label="Leadership appreciation certificate preview. Scroll horizontally to see the full certificate."><style>{certificateCss}</style><div dangerouslySetInnerHTML={{ __html: certificateMarkup(selectedAppreciation) }} /></div><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">This certificate recognizes faithful leadership and service throughout the selected year.</p><div className="flex flex-wrap gap-2"><button type="button" onClick={() => void downloadJpg(selectedAppreciation)} disabled={downloadingJpgId === selectedAppreciation.id} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><Download size={17} /> {downloadingJpgId === selectedAppreciation.id ? 'Creating JPG…' : 'Download JPG'}</button><button type="button" onClick={() => download(selectedAppreciation)} className="primary-btn"><Download size={17} /> Download appreciation PDF</button></div></div></div>}
       </div>}
     </section>}
     {!loading && !error && <section className="mt-8 rounded-3xl border border-amber-100 bg-amber-50/60 p-5" aria-labelledby="admin-overall-title">
       <div className="flex flex-wrap items-start justify-between gap-4"><div className="flex items-start gap-3"><span className="admin-section-art admin-section-art-dark shrink-0"><img src={championArtwork} alt="" /></span><div><p className="eyebrow">Highest achievement</p><h3 id="admin-overall-title" className="mt-1 text-xl font-black text-slate-900">Overall champion award</h3><p className="mt-1 max-w-3xl text-sm text-slate-600">Celebrate any member who was present at every recorded meeting and earned first place in Bible Quiz, Bible Reference and Song Survey—a rare example of faithfulness, discipline and love for God&apos;s Word.</p></div></div><p className="rounded-full bg-white px-3 py-2 text-xs font-bold text-amber-800">{overallAwards.length} champion{overallAwards.length === 1 ? '' : 's'} ready</p></div>
-      {!overallAwards.length ? <p className="mt-5 rounded-2xl border border-dashed border-amber-200 bg-white/70 p-5 text-sm text-slate-600">No overall champion qualifies for {year} yet.</p> : <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]"><div className="space-y-2" aria-label="Overall champion recipients">{overallAwards.map(award => <button type="button" key={award.id} onClick={() => setSelectedOverallId(award.id)} aria-pressed={selectedOverall?.id === award.id} className={`w-full rounded-2xl border p-4 text-left transition ${selectedOverall?.id === award.id ? 'border-amber-500 bg-white' : 'border-amber-100 bg-white/70 hover:border-amber-300 hover:bg-white'}`}><span className="block font-black text-slate-900">{award.member.name}</span><span className="mt-1 block text-sm font-semibold text-amber-800">{award.title}</span><span className="mt-1 block text-xs text-slate-500">{award.detail}</span></button>)}</div>{selectedOverall && <div className="min-w-0"><div className="overflow-x-auto rounded-2xl border border-amber-100 bg-white p-2" tabIndex={0} aria-label="Overall champion certificate preview. Scroll horizontally to see the full certificate."><style>{certificateCss}</style><div dangerouslySetInnerHTML={{ __html: certificateMarkup(selectedOverall) }} /></div><div className="mt-4 flex justify-end"><button type="button" onClick={() => download(selectedOverall)} className="primary-btn"><Download size={17} /> Download champion PDF</button></div></div>}</div>}
+      {!overallAwards.length ? <p className="mt-5 rounded-2xl border border-dashed border-amber-200 bg-white/70 p-5 text-sm text-slate-600">No overall champion qualifies for {year} yet.</p> : <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]"><div className="space-y-2" aria-label="Overall champion recipients">{overallAwards.map(award => <button type="button" key={award.id} onClick={() => setSelectedOverallId(award.id)} aria-pressed={selectedOverall?.id === award.id} className={`w-full rounded-2xl border p-4 text-left transition ${selectedOverall?.id === award.id ? 'border-amber-500 bg-white' : 'border-amber-100 bg-white/70 hover:border-amber-300 hover:bg-white'}`}><span className="block font-black text-slate-900">{award.member.name}</span><span className="mt-1 block text-sm font-semibold text-amber-800">{award.title}</span><span className="mt-1 block text-xs text-slate-500">{award.detail}</span></button>)}</div>{selectedOverall && <div className="min-w-0"><div className="overflow-x-auto rounded-2xl border border-amber-100 bg-white p-2" tabIndex={0} aria-label="Overall champion certificate preview. Scroll horizontally to see the full certificate."><style>{certificateCss}</style><div dangerouslySetInnerHTML={{ __html: certificateMarkup(selectedOverall) }} /></div><div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void downloadJpg(selectedOverall)} disabled={downloadingJpgId === selectedOverall.id} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><Download size={17} /> {downloadingJpgId === selectedOverall.id ? 'Creating JPG…' : 'Download JPG'}</button><button type="button" onClick={() => download(selectedOverall)} className="primary-btn"><Download size={17} /> Download champion PDF</button></div></div>}</div>}
     </section>}
   </section>
 }
