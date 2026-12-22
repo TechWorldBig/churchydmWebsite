@@ -5,6 +5,7 @@ import { downloadHtmlPdf } from '../data/pdf'
 import annualDocumentsArtwork from '../assets/admin-annual-documents.jpg'
 import type { AttendanceRecord, GalleryPhoto, Member, ProgramPoint, WeeklyProgram } from '../data/memberStore'
 import ydmLogo from '../assets/jsc-ydm-logo-certificate.png'
+import churchEmblem from '../assets/jsc-kollemcode-emblem-transparent.png'
 
 type Language = 'en' | 'ta'
 type SpeechKind = 'welcome' | 'thanks'
@@ -85,78 +86,116 @@ ${closing}`
 
 function createModernSpeech(kind: SpeechKind, language: Language, year: string, snapshot: ReturnType<typeof yearlySnapshot>) {
   const leaders = joinNames(snapshot.leaders.map(member => `${member.name} (${member.role})`), language === 'en' ? 'our YDM leaders and coordinators' : 'எங்கள் YDM தலைவர்கள் மற்றும் ஒருங்கிணைப்பாளர்கள்')
-  const programs = joinNames(snapshot.programs, language === 'en' ? 'Bible learning and youth activities' : 'வேதாகமக் கற்றல் மற்றும் இளைஞர் நிகழ்ச்சிகள்')
+  const programs = joinNames(snapshot.programs, language === 'en' ? 'Bible Quiz, Bible Reference and Song Survey' : 'வேதாகம வினாடி வினா, வேதாகம குறிப்பு மற்றும் பாடல் ஆய்வு')
   const weekly = joinNames(snapshot.weeklyPrograms, language === 'en' ? 'our weekly worship and fellowship gatherings' : 'வாராந்திர ஆராதனை மற்றும் ஐக்கியக் கூடுகைகள்')
-  const events = joinNames(snapshot.eventHighlights, language === 'en' ? 'our ministry gatherings and fellowship moments' : 'ஊழியக் கூடுகைகள் மற்றும் ஐக்கிய நிகழ்வுகள்')
+  const events = joinNames(snapshot.eventHighlights, language === 'en' ? 'our fellowship and ministry events' : 'எங்கள் ஐக்கிய மற்றும் ஊழிய நிகழ்வுகள்')
   const leaderCount = snapshot.leaders.length
-  const activityCount = snapshot.programs.length + snapshot.weeklyPrograms.length
-  const eventCount = snapshot.eventHighlights.length
 
   if (language === 'ta') {
-    if (kind === 'welcome') return `கர்த்தருடைய பரிசுத்த நாமத்தில் உங்கள் அனைவருக்கும் அன்பான வரவேற்பு!
+    if (kind === 'welcome') return `கர்த்தருடைய பரிசுத்த நாமத்திற்கு மகிமையுண்டாவதாக! இந்த ஆசீர்வாதமான ${year} ஆண்டு விழாவிற்கு உங்கள் அனைவரையும் மனமகிழ்ச்சியுடனும் அன்புடனும் வரவேற்கிறோம்.
+
+“கர்த்தருடைய ஆலயத்திற்குப் போவோம் வாருங்கள் என்று எனக்குச் சொன்னபோது மகிழ்ச்சியாயிருந்தேன்.” — சங்கீதம் 122:1
 
 “கிறிஸ்து தேவனுக்கு மகிமையுண்டாகும்படி உங்களை ஏற்றுக்கொண்டதுபோல, நீங்களும் ஒருவரையொருவர் ஏற்றுக்கொள்ளுங்கள்.” — ரோமர் 15:7
 
-யெகோவா இரட்சிப்பின் சபை, Youth Divine Movement சார்பாக நடைபெறும் இந்த ${year} ஆண்டு விழாவிற்கு வருகை தந்துள்ள எங்கள் அன்பிற்குரிய போதகர் பாஸ்டர் ஃபின்னி அவர்களையும், அவரது குடும்பத்தினரையும், சபைக் குழுவினரையும், பெற்றோர்களையும், சிறப்பு விருந்தினர்களையும், நண்பர்களையும், இளைஞர்களையும் மகிழ்ச்சியுடன் வரவேற்கிறோம். உங்கள் வருகை இந்தச் சந்திப்பிற்கு அர்த்தத்தையும் மகிழ்ச்சியையும் சேர்க்கிறது.
+1. முதலாவதாக — சர்வவல்லமையுள்ள தேவனை வரவேற்பது: இந்த ${year} ஆம் ஆண்டு முழுவதும் நம்மைக் காத்து, வழிநடத்தி, இந்த மேடையில் நம்மை ஒன்றுகூடச் செய்த நமது ஆண்டவரும் இரட்சகருமான இயேசு கிறிஸ்துவுக்கே முதலிடத்தை அளிக்கிறோம். பரிசுத்த ஆவியானவர் இந்தக் கூடுகையின் ஒவ்வொரு தருணத்தையும் ஆளுகை செய்வாராக.
 
-இந்த நாள் ஒரு நிகழ்ச்சியின் தொடக்கம் மட்டுமல்ல; தேவன் கடந்த ஆண்டு முழுவதும் நம்மை வழிநடத்திய கிருபையை நினைவுகூரும் தருணம். ${snapshot.meetingCount} கூடுகைகளில் ${snapshot.presentCount} வருகைகள் பதிவாகி, ${snapshot.participantCount} பேர் ஊழியச் செயல்பாடுகளில் பங்கேற்றுள்ளனர். ஒவ்வொரு எண்ணிற்குப் பின்னாலும் ஒரு ஜெபம், ஒரு சாட்சி, ஒரு வளர்ச்சி இருக்கிறது.
+2. இரண்டாவதாக — எங்கள் அன்பிற்குரிய சபை போதகர் மற்றும் குடும்பத்தினர்: யெகோவா இரட்சிப்பின் சபை போதகர், பாஸ்டர் Finny அவர்களையும் அவருடைய அன்புக் குடும்பத்தினரையும் மிகுந்த மரியாதையுடனும் சந்தோஷத்துடனும் வரவேற்கிறோம். அவர்களுடைய ஜெபம், ஆவிக்குரிய ஆலோசனை மற்றும் இளைஞர்கள்மீது வைத்துள்ள அன்பு இந்த ஊழியத்திற்குப் பலமான அடித்தளமாக உள்ளது.
 
-எங்கள் சபைப் போதகரின் ஜெப ஆதரவு, சபைக் குழுவினரின் ஊக்கம், ${leaderCount || 'பல'} YDM தலைவர்கள் மற்றும் ஒருங்கிணைப்பாளர்களின் அர்ப்பணிப்பு வழிநடத்தல்—இவை அனைத்தும் இளைஞர்கள் கிறிஸ்துவில் வேரூன்றி, தங்கள் வரங்களை அறிந்து, ஒன்றுபட்டு சேவை செய்ய உதவியுள்ளன. பெயர்களின் பட்டியலைவிட, அவர்கள் உருவாக்கிய விசுவாசம், ஒற்றுமை, சேவை மனமே இந்த நாளின் உண்மையான சாட்சி.
+3. மூன்றாவதாக — சபைக் கமிட்டி மற்றும் மூப்பர்கள்: சபையின் மூப்பர்களுக்கும் கமிட்டி உறுப்பினர்கள் அனைவருக்கும் எங்கள் மனமார்ந்த வரவேற்பு. உங்கள் ஆலோசனை, ஒத்துழைப்பு மற்றும் இளைய தலைமுறையை ஊக்குவிக்கும் ஆதரவு எங்களை மேலும் முன்னேற உந்துகிறது.
 
-இந்த ஆண்டில் நடைபெற்ற ${activityCount || 'பல'} வேதாகமக் கற்றல், ஜெபம், ஆராதனை மற்றும் திறன் வளர்ப்பு நிகழ்ச்சிகள் வழியாக ${snapshot.answerCount} பதில்கள் அளிக்கப்பட்டன. மேலும் ${eventCount || 'பல'} சிறப்பு ஐக்கிய அனுபவங்கள், இளைஞர்கள் வேதாகமத்தை அறிந்துகொள்வதோடு மட்டுமல்லாமல், நட்பு, பொறுப்பு, தைரியம், ஒற்றுமை, சேவை மனம் ஆகியவற்றில் வளர உதவின.
+4. நான்காவதாக — YDM தலைவர்கள் மற்றும் ஒருங்கிணைப்பாளர்கள்: ஜெபத்துடனும் அர்ப்பணிப்புடனும் இந்த ஆண்டை வழிநடத்திய ${leaderCount || 'பல'} YDM தலைவர்கள் மற்றும் ஒருங்கிணைப்பாளர்களான ${leaders} ஆகியோரை அன்புடன் வரவேற்று கௌரவிக்கிறோம்.
 
-அன்பான இளைஞர்களே, இந்த மேடை உங்களுக்கானது. உங்கள் குரலும், உங்கள் திறமையும், உங்கள் சாட்சியும் தேவனுடைய ராஜ்யத்தில் மதிப்புடையவை. இன்று நீங்கள் பார்க்க வரவில்லை; கிறிஸ்துவின் அன்பை அனுபவித்து, பகிர்ந்து, புதிய அர்ப்பணிப்புடன் முன்னேற வந்திருக்கிறீர்கள்.
+5. ஐந்தாவதாக — பெற்றோர்கள், குடும்பங்கள் மற்றும் ஆதரவாளர்கள்: தங்கள் பிள்ளைகளை விசுவாசத்தோடு சபைக்கும் YDM கூடுகைகளுக்கும் அனுப்பி, ஜெபத்தாலும் தியாகத்தாலும் இந்த ஆண்டு விழாவைத் தாங்கும் அனைத்துப் பெற்றோர்களையும் சபை குடும்பங்களையும் மகிழ்ச்சியோடு வரவேற்கிறோம்.
 
-இந்த ஆண்டு விழாவின் ஒவ்வொரு பாடலும், சாட்சியும், வேதாகம நிகழ்ச்சியும், உரையும் இயேசு கிறிஸ்துவை உயர்த்தட்டும். பரிசுத்த ஆவியானவர் நம் இதயங்களை ஒன்றிணைத்து, இந்த நாளை நம்பிக்கை நிறைந்த புதிய தொடக்கமாக மாற்றுவாராக. மீண்டும் ஒருமுறை, உங்கள் அனைவரையும் மனமகிழ்ச்சியுடன் வரவேற்கிறோம். கர்த்தர் உங்களை ஆசீர்வதிப்பாராக. ஆமென்.`
+6. ஆறாவதாக — மதிப்பிற்குரிய விருந்தினர்கள் மற்றும் நண்பர்கள்: இன்று நம்மோடு இணைந்துள்ள சிறப்பு விருந்தினர்கள், நலன்விரும்பிகள் மற்றும் நண்பர்கள் அனைவருக்கும் அன்பான வரவேற்பு. உங்கள் வருகை இந்த விழாவிற்கு நிறைவான சந்தோஷத்தையும் உற்சாகத்தையும் சேர்க்கிறது.
 
-    return `கர்த்தருக்கு ஸ்தோத்திரம்! நன்றியுள்ள இதயத்துடன் இந்த நன்றியுரையை சமர்ப்பிக்கிறேன்.
+7. ஏழாவதாக — அனைத்து YDM உறுப்பினர்கள் மற்றும் குழந்தைகள்: எங்கள் YDM குடும்பத்தின் ${snapshot.memberCount} உறுப்பினர்களையும் குழந்தைகளையும் அன்புடன் வரவேற்கிறோம். இந்த ஆண்டில் ${snapshot.meetingCount} கூடுகை நாட்களில் ${snapshot.presentCount} வருகைகளும், ${snapshot.participantCount} பங்கேற்பாளர்களும், ${programs} வழியாக ${snapshot.answerCount} பதில்களும் பதிவாகியுள்ளன. மேலும் ${weekly} மற்றும் ${events} போன்ற நிகழ்வுகள் நம் விசுவாசத்தையும் ஐக்கியத்தையும் வளர்த்தன.
 
-“வார்த்தையினாலாவது கிரியையினாலாவது நீங்கள் எதைச் செய்தாலும், அதையெல்லாம் கர்த்தராகிய இயேசுவின் நாமத்தினாலே செய்து, அவர் முன்னிலையில் பிதாவாகிய தேவனை ஸ்தோத்திரியுங்கள்.” — கொலோசெயர் 3:17
+“கர்த்தர் உன்னை ஆசீர்வதித்து, உன்னைக் காக்கக்கடவர்; கர்த்தர் தம்முடைய முகத்தை உன்மேல் பிரகாசிக்கப்பண்ணி, உன்மேல் கிருபையாயிருக்கக்கடவர்.” — எண்ணாகமம் 6:24–25
 
-இந்த ${year} ஆண்டு விழாவை அழகாக நிறைவு செய்ய உதவிய ஒவ்வொருவரையும் நன்றியுடன் நினைவுகூரும் நேரம் இது. நமது திறமையை விட பெரிய கிருபையையும், நமது திட்டத்தை விட சிறந்த வழிநடத்துதலையும் தந்த ஆண்டவராகிய இயேசு கிறிஸ்துவுக்கே முதலாவதாக எல்லா கனமும் மகிமையும் செலுத்துகிறோம்.
+இந்த ஆண்டு விழாவின் ஒவ்வொரு பாடலும், சாட்சியும், வேதவசன நிகழ்வும், செய்தியும் இயேசு கிறிஸ்துவின் நாமத்தை மட்டுமே மகிமைப்படுத்தட்டும். மீண்டும் ஒருமுறை உங்கள் அனைவரையும் மனப்பூர்வமாக வரவேற்கிறோம். ஆமென்.`
 
-எங்கள் அன்பிற்குரிய சபைப் போதகர் பாஸ்டர் ஃபின்னி அவர்களுக்கும் அவரது குடும்பத்தினருக்கும் மனமார்ந்த நன்றி. உங்கள் ஜெபம், ஆவிக்குரிய ஆலோசனை, பொறுமை மற்றும் இளைஞர்கள்மீது வைத்துள்ள நம்பிக்கை இந்த ஊழியத்தின் உறுதியான அடித்தளமாக உள்ளது. சபைக் குழுவினரின் ஒத்துழைப்பு, அனுமதி மற்றும் நடைமுறை உதவிக்கும் எங்கள் ஆழ்ந்த நன்றி.
+    return `கர்த்தருக்கு ஸ்தோத்திரம்! நன்றியும் தாழ்மையும் நிறைந்த இதயத்துடன் இந்த ${year} ஆண்டு விழா நன்றியுரையைச் சமர்ப்பிக்கிறேன்.
 
-${leaders} ஆகிய எங்கள் YDM தலைவர்கள் மற்றும் ஒருங்கிணைப்பாளர்களுக்கு விசேஷ நன்றி. பலருக்குத் தெரியாமல் செய்த திட்டமிடல், நேரம், தொடர்பு, பயிற்சி மற்றும் ஜெப உழைப்புதான் இன்று நாம் கண்ட ஒழுங்கான நிகழ்ச்சியாக மலர்ந்துள்ளது.
+“எல்லாவற்றிற்கும் ஸ்தோத்திரஞ்செய்யுங்கள்; அப்படிச் செய்வதே கிறிஸ்து இயேசுவுக்குள் உங்களைக்குறித்துத் தேவனுடைய சித்தமாயிருக்கிறது.” — 1 தெசலோனிக்கேயர் 5:18
 
-எங்கள் ${snapshot.memberCount} YDM உறுப்பினர்களுக்கும் இதயப்பூர்வமான நன்றி. ${snapshot.meetingCount} கூடுகைகளில் ${snapshot.presentCount} வருகைகள், ${snapshot.participantCount} செயலில் ஈடுபட்டவர்கள், ${programs} வழியாக அளிக்கப்பட்ட ${snapshot.answerCount} பதில்கள்—இவை வெறும் பதிவுகள் அல்ல; உங்கள் விசுவாசம், ஒழுக்கம் மற்றும் வளர்ச்சியின் சாட்சிகள்.
+“எதைச் செய்தாலும், அதை மனுஷர்களுக்கென்று செய்யாமல், கர்த்தருக்கென்றே மனப்பூர்வமாய்ச் செய்யுங்கள்.” — கொலோசெயர் 3:23
 
-${weekly} நிகழ்ச்சிகளை வழிநடத்தியவர்களுக்கும், ${events} போன்ற நினைவான தருணங்களை உருவாக்கியவர்களுக்கும், பாடல், இசை, ஜெபம், அலங்காரம், ஒலி, ஒளி, புகைப்படம், உணவு, போக்குவரத்து மற்றும் மேடைப் பணிகளில் அமைதியாக சேவை செய்த ஒவ்வொரு கரத்திற்கும் நன்றி. பெயர் சொல்லப்படாத சேவையையும் தேவன் மறப்பதில்லை.
+1. 1வது நன்றி — சர்வவல்லமையுள்ள தேவனுக்கு: இந்த ${year} ஆம் ஆண்டு முழுவதும் கிருபையாலும் இரக்கத்தாலும் நம்மை வழிநடத்தி, பாதுகாத்து, இந்த ஆண்டு விழாவை ஆசீர்வாதமாக நடத்தி முடித்த நமது ஆண்டவரும் இரட்சகருமான இயேசு கிறிஸ்துவுக்கே முதலாவதாக எல்லா கனமும் மகிமையும் செலுத்துகிறோம்.
 
-பெற்றோர்கள், விருந்தினர்கள், சபை விசுவாசிகள், நண்பர்கள் மற்றும் நலன்விரும்பிகள் அனைவருக்கும் நன்றி. உங்கள் வருகையும் ஊக்கமும் எங்கள் இளைஞர்களுக்கு மிகப்பெரிய பரிசு. இன்று பெற்ற ஆசீர்வாதத்தை நாளைய சேவையாக மாற்றிக் கொள்வோம். எல்லா மகிமையும் இயேசு கிறிஸ்துவுக்கே. கர்த்தர் உங்கள் அனைவரையும் நிறைவாக ஆசீர்வதிப்பாராக. ஆமென்.`
+2. 2வது நன்றி — சபை போதகர் மற்றும் குடும்பத்தினருக்கு: எங்கள் அன்பிற்குரிய போதகர் பாஸ்டர் Finny அவர்களுக்கும் அவருடைய குடும்பத்தினருக்கும் மனமார்ந்த நன்றி. உங்கள் இடைவிடாத ஜெபம், ஆவிக்குரிய போதனை, பொறுமை மற்றும் வழிகாட்டுதல் YDM இளைஞர்களைக் கிறிஸ்துவில் உறுதியாக வளரச் செய்துள்ளன.
+
+3. 3வது நன்றி — சபைக் கமிட்டி மற்றும் மூப்பர்களுக்கு: இந்த ஊழியத்திற்கான அனுமதி, வசதிகள், ஆலோசனை மற்றும் நடைமுறை ஆதரவை எப்போதும் வழங்கி வரும் சபை மூப்பர்களுக்கும் கமிட்டி உறுப்பினர்களுக்கும் எங்கள் ஆழ்ந்த நன்றியைத் தெரிவித்துக்கொள்கிறோம்.
+
+4. 4வது நன்றி — சபை குடும்பங்கள் மற்றும் ஆண்டு விழா ஆதரவாளர்களுக்கு: YDM கூடுகைக் காணிக்கைகள், ஆண்டு விழா ஆதரவு மற்றும் அன்பான கொடைகளால் இந்த விழாவைப் பலப்படுத்திய ஒவ்வொரு சபை குடும்பத்திற்கும் மனமார்ந்த நன்றி.
+
+5. 5வது நன்றி — YDM தலைவர்கள் மற்றும் பொறுப்பாளர்களுக்கு: ${leaders} ஆகிய எங்கள் தலைவர்கள், ஆலோசகர்கள் மற்றும் ஒருங்கிணைப்பாளர்களுக்கு விசேஷ நன்றி. மறைமுகமாக நீங்கள் செய்த திட்டமிடல், பயிற்சி, தொடர்பு மற்றும் ஜெப உழைப்பே இன்றைய அழகான நிகழ்ச்சியாக மலர்ந்துள்ளது.
+
+6. 6வது நன்றி — பெற்றோர்கள் மற்றும் பாதுகாவலர்களுக்கு: தங்கள் பிள்ளைகளை ஊக்குவித்து, நேரம் தவறாமல் அனுப்பி, எல்லாப் போட்டிகளிலும் சேவைகளிலும் துணைநின்ற அனைத்துப் பெற்றோர்களுக்கும் இதயப்பூர்வமான நன்றி.
+
+7. 7வது நன்றி — பாடகர் குழு, ஆசிரியர்கள் மற்றும் நிகழ்ச்சி பங்கேற்பாளர்களுக்கு: ${weekly} நிகழ்வுகளையும், ${programs} நிகழ்ச்சிகளையும் வழிநடத்தியவர்கள், பாடல், இசை, ஜெபம், சாட்சி மற்றும் வசன வாசிப்புகளில் பங்கேற்ற அனைவருக்கும் நன்றி.
+
+8. 8வது நன்றி — திரைக்குப் பின்னால் சேவை செய்த தன்னார்வலர்களுக்கு: ஒலி, ஒளி, அலங்காரம், புகைப்படம், இருக்கை அமைப்பு, உணவு, போக்குவரத்து மற்றும் ஒவ்வொரு அமைதியான சேவையையும் செய்த அனைவருக்கும் நன்றி. “உங்கள் கிரியையையும், தமது நாமத்திற்காக நீங்கள் காண்பித்த அன்புள்ள பிரயாசத்தையும் மறந்துவிடுகிறதற்குத் தேவன் அநீதியுள்ளவரல்லவே.” — எபிரெயர் 6:10
+
+9. 9வது நன்றி — அனைத்து YDM உறுப்பினர்கள், குழந்தைகள் மற்றும் விருந்தினர்களுக்கு: ${snapshot.memberCount} உறுப்பினர்கள், ${snapshot.meetingCount} கூடுகை நாட்களில் ${snapshot.presentCount} வருகைகள், ${snapshot.participantCount} பங்கேற்பாளர்கள், ${snapshot.answerCount} பதில்கள் மற்றும் ${events} போன்ற நிகழ்வுகளின் மூலம் இந்த ஆண்டை ஆசீர்வாதமாக்கிய அனைவருக்கும், இன்று வருகை தந்த விருந்தினர்கள் மற்றும் நண்பர்கள் அனைவருக்கும் மனமார்ந்த நன்றி.
+
+“நாம் வேண்டிக்கொள்ளுகிறதற்கும் நினைக்கிறதற்கும் மிகவும் அதிகமாய் நமக்குள்ளே கிரியைசெய்கிற வல்லமையின்படியே, நமக்குச் செய்ய வல்லவராகிய அவருக்கு, கிறிஸ்து இயேசுவின் மூலமாய் சபையிலே தலைமுறை தலைமுறைக்கும் சதாகாலங்களிலும் மகிமை உண்டாவதாக.” — எபேசியர் 3:20–21
+
+எல்லா மகிமையும் இயேசு கிறிஸ்துவுக்கே உரியது. தேவன் உங்கள் அனைவரையும் நிறைவாக ஆசீர்வதிப்பாராக. ஆமென்.`
   }
 
-  if (kind === 'welcome') return `Praise the Lord, and a heartfelt welcome to every one of you!
+  if (kind === 'welcome') return `Praise the Lord! On behalf of Jehovah Salvation Church, Kollemcode, and the Youth Divine Movement, it is our privilege and joy to warmly welcome each one of you to this blessed ${year} Annual Day celebration.
+
+“I was glad when they said unto me, Let us go into the house of the Lord.” — Psalm 122:1
 
 “Welcome one another as Christ has welcomed you, for the glory of God.” — Romans 15:7
 
-On behalf of Jehovah Salvation Church and the Youth Divine Movement, it is our joy to welcome our beloved Church Pastor, Pastor Finny and his family, the Church Committee, parents, honoured guests, friends, and every young person gathered for our ${year} Annual Day. Your presence gives this celebration warmth, meaning, and fellowship.
+1. First — Welcoming the Presence of Almighty God: Above all, we honour and welcome the presence of our Lord and Saviour Jesus Christ, who kept, guided, and strengthened us throughout ${year}. May the Holy Spirit preside over every song, prayer, testimony, and word shared today.
 
-Today is more than the opening of a programme. It is a moment to recognise the grace that carried us through the year. Across ${snapshot.meetingCount} meeting days, we recorded ${snapshot.presentCount} attendances and saw ${snapshot.participantCount} people take part in ministry activities. Behind every number is a prayer, a story, and a step of growth.
+2. Second — Our Beloved Church Pastor & Family: We respectfully and joyfully welcome our Church Pastor, Pastor Finny, and his dear family. Their fervent prayers, pastoral wisdom, gentle guidance, and unwavering love for the next generation continue to anchor this ministry in Christ.
 
-We are grateful for the prayerful covering of our Pastor, the encouragement of the Church Committee, and the committed guidance of ${leaderCount || 'many'} YDM leaders and coordinators. More important than a list of names is the fruit of their service: young people rooted in Scripture, confident in their gifts, and learning to serve as one family in Christ.
+3. Third — Church Committee & Elders: We extend a warm welcome to our respected Church Elders and Committee members. Your faithful stewardship, encouragement, and support create the foundation on which our youth ministry grows and serves.
 
-Across ${activityCount || 'many'} Bible-learning, prayer, worship, and talent-building activities, our young people completed ${snapshot.answerCount} answers. Along with ${eventCount || 'several'} special fellowship experiences, these moments shaped more than knowledge; they built courage, friendship, responsibility, unity, and a heart for service.
+4. Fourth — YDM Leaders & Coordinators: We warmly welcome and honour our ${leaderCount || 'dedicated'} YDM leaders, advisors, and coordinators—${leaders}. Your prayerful planning, example, and sacrificial labour throughout the year have guided our young people in unity and faith.
 
-To every young person: this gathering belongs to you. Your voice, your gift, and your testimony matter in God’s kingdom. You are not here only to watch a programme; you are here to encounter Christ, encourage one another, and step forward with renewed purpose.
+5. Fifth — Parents, Church Families & Sponsors: We gratefully welcome every parent and church family standing behind our young people. Thank you for entrusting your children to God’s house, encouraging their participation, and supporting this Annual Day with prayer and generosity.
 
-May every song, testimony, Bible presentation, and word spoken today point us to Jesus. May the Holy Spirit unite our hearts and make this Annual Day a fresh beginning filled with faith and hope. Once again, we welcome you with great joy. May God bless you. Amen.`
+6. Sixth — Honoured Guests, Friends & Well-Wishers: To every visiting guest, friend, and well-wisher joining us today, welcome! Your presence brings warmth, encouragement, and joyful fellowship to this special gathering.
 
-  return `Praise the Lord. With grateful hearts, we offer this vote of thanks.
+7. Seventh — Every YDM Member & Child: We lovingly welcome all ${snapshot.memberCount} members and children of our YDM family. Across ${snapshot.meetingCount} meeting days, we recorded ${snapshot.presentCount} attendances, ${snapshot.participantCount} active participants, and ${snapshot.answerCount} answers through ${programs}. Weekly gatherings such as ${weekly}, together with memorable moments like ${events}, reflect God’s faithfulness among us.
 
-“Whatever you do, in word or deed, do everything in the name of the Lord Jesus, giving thanks to God the Father through him.” — Colossians 3:17
+“The Lord bless thee, and keep thee: the Lord make his face shine upon thee, and be gracious unto thee.” — Numbers 6:24–25
 
-As our ${year} Annual Day draws to a close, we pause to honour the people whose faith, time, and quiet service made this celebration possible. Above all, we give glory to our Lord Jesus Christ, whose grace has been greater than our ability and whose guidance has been better than our plans.
+May every part of this ${year} Annual Day lift high the name of Jesus Christ and renew our calling to serve Him wholeheartedly. Once again, a very warm welcome to you all. Amen.`
 
-Our sincere thanks go to our beloved Church Pastor, Pastor Finny, and his family. Your prayers, spiritual counsel, patience, and confidence in the next generation give this ministry a strong foundation. We also thank every member of the Church Committee for creating room, offering practical support, and standing with our young people.
+  return `Praise the Lord! With deep gratitude and humility, it is my honour to deliver the Vote of Thanks for our ${year} YDM Annual Day celebration.
 
-We warmly thank our YDM leaders and coordinators—${leaders}. The planning, calls, rehearsals, encouragement, and prayer that happened away from the spotlight are what became the order and beauty we witnessed today.
+“In every thing give thanks: for this is the will of God in Christ Jesus concerning you.” — 1 Thessalonians 5:18
 
-To all ${snapshot.memberCount} members of our YDM family: thank you. ${snapshot.presentCount} attendances across ${snapshot.meetingCount} meeting days, ${snapshot.participantCount} active participants, and ${snapshot.answerCount} answers through ${programs} are not merely statistics; they are evidence of your faithfulness, discipline, and growth.
+“And whatsoever ye do, do it heartily, as to the Lord, and not unto men.” — Colossians 3:23
 
-Thank you to everyone who led ${weekly}, helped create memories through ${events}, and served through music, prayer, decoration, sound, lighting, photography, food, transport, and stage support. Some service is visible and some is known only to God, but none of it is forgotten.
+1. 1st Thanking — Almighty God, Our Lord & Saviour Jesus Christ: First and foremost, we offer all praise, honour, and glory to Almighty God, whose grace carried us through ${year}, sustained our ministry, and crowned this Annual Day with His presence and peace.
 
-To our parents, guests, church family, friends, and well-wishers: your presence and encouragement are precious gifts to our young people. Let us carry today’s blessing into tomorrow’s service. All glory belongs to Jesus Christ alone. May God richly bless every one of you. Amen.`
+2. 2nd Thanking — Our Beloved Church Pastor & Family: We extend our heartfelt gratitude to our Church Pastor, Pastor Finny, and his beloved family. Your constant prayers, sound spiritual counsel, patience, and steadfast belief in our young people remain the strength and blessing of YDM.
+
+3. 3rd Thanking — Church Committee & Elders: We sincerely thank our respected Church Elders and Committee members for your continual guidance, encouragement, permissions, and practical support that enable the youth ministry to flourish throughout the year.
+
+4. 4th Thanking — Church Families & Annual Day Sponsors: Our deep thanks go to every church family and generous sponsor who contributed faithfully through offerings, sponsorships, and kind support toward our meetings and this Annual Day celebration.
+
+5. 5th Thanking — YDM Leaders, Advisors & Coordinators: We gratefully thank ${leaders} for your tireless behind-the-scenes planning, coordination, rehearsals, encouragement, and faithful stewardship. Every well-ordered moment today carries the mark of your dedication and prayer.
+
+6. 6th Thanking — Parents & Guardians: Thank you to every parent and guardian who faithfully brought, encouraged, and prayed for your children throughout the year, inspiring them to love Scripture and grow in Christlike character.
+
+7. 7th Thanking — Worship Team, Teachers & Program Participants: We warmly thank everyone who served through ${weekly}, prepared and conducted ${programs}, and ministered through songs, music, prayer, Scripture reading, testimonies, and stage presentations.
+
+8. 8th Thanking — Technical, Stage & Hospitality Volunteers: A special thank you to every quiet servant who handled sound, lighting, decoration, photography, seating, refreshments, transport, and cleanup. “For God is not unrighteous to forget your work and labour of love, which ye have shewed toward his name.” — Hebrews 6:10
+
+9. 9th Thanking — All YDM Members, Children, Guests & Friends: Finally, thank you to all ${snapshot.memberCount} members and beloved children—whose ${snapshot.presentCount} attendances across ${snapshot.meetingCount} meeting days, ${snapshot.participantCount} participants, ${snapshot.answerCount} answers, and fellowship memories such as ${events} enriched our year—and to every honoured guest and friend present today.
+
+“Now unto him that is able to do exceeding abundantly above all that we ask or think, according to the power that worketh in us, Unto him be glory in the church by Christ Jesus throughout all ages, world without end. Amen.” — Ephesians 3:20–21
+
+May the Lord richly bless each one of you and carry the fruit of today’s celebration into a bright, Christ-centred year ahead. All glory to Jesus Christ alone. Amen.`
 }
 
 function documentHtmlBase(title: string, kind: SpeechKind, language: Language, year: string, content: string) {
@@ -175,35 +214,124 @@ function documentHtmlBase(title: string, kind: SpeechKind, language: Language, y
 
 function documentHtml(title: string, kind: SpeechKind, language: Language, year: string, content: string) {
   const isWelcome = kind === 'welcome'
-  const paragraphs = content.split(/\n\s*\n/).filter(Boolean)
-  const splitAt = Math.ceil(paragraphs.length / 2)
-  const pages = [paragraphs.slice(0, splitAt), paragraphs.slice(splitAt)]
+  const blocks = content.split(/\n\s*\n/).map(item => item.trim()).filter(Boolean)
+  const splitAt = Math.ceil(blocks.length * 0.52)
+  const pages = [blocks.slice(0, splitAt), blocks.slice(splitAt)].filter(items => items.length > 0)
   const labels = language === 'ta'
-    ? { ministry: 'யெகோவா இரட்சிப்பின் சபை · Youth Divine Movement', part: 'தொடர்ச்சி' }
-    : { ministry: 'Jehovah Salvation Church · Youth Divine Movement', part: 'Continued' }
+    ? {
+        ministry: 'யெகோவா இரட்சிப்பின் சபை, கொல்லங்கோடு',
+        movement: 'Youth Divine Movement',
+        praise: 'கர்த்தருக்கு ஸ்தோத்திரம்',
+        part: 'தொடர்ச்சி',
+        president: 'YDM தலைவர்',
+        pastor: 'சபை போதகர்',
+        page: 'பக்கம்',
+      }
+    : {
+        ministry: 'Jehovah Salvation Church, Kollemcode',
+        movement: 'Youth Divine Movement',
+        praise: 'Praise the Lord',
+        part: 'Continued',
+        president: 'YDM President',
+        pastor: 'Church Pastor',
+        page: 'Page',
+      }
   const theme = isWelcome
-    ? { ink: '#073f35', accent: '#0c8f73', soft: '#eaf8f4', line: '#8bcfbd', marker: 'WELCOME' }
-    : { ink: '#5d1831', accent: '#a33d5c', soft: '#fff6e4', line: '#d9ad4d', marker: 'THANK YOU' }
-  const renderParagraphs = (items: string[], pageIndex: number) => items.map((paragraph, index) => {
-    const isVerse = pageIndex === 0 && index === 1
-    return isVerse ? `<blockquote>${escapeHtml(paragraph)}</blockquote>` : `<p>${escapeHtml(paragraph)}</p>`
+    ? { ink: '#063d31', accent: '#0b7a5e', soft: '#eef8f4', gold: '#c9a24b', border: '#8ccbb7', marker: language === 'ta' ? 'ஆண்டு வரவேற்புரை' : 'OPENING ADDRESS' }
+    : { ink: '#53182f', accent: '#8c2e50', soft: '#fdf6e9', gold: '#c99c3c', border: '#dfb96d', marker: language === 'ta' ? 'நிறைவு நன்றியுரை' : 'VOTE OF THANKS' }
+
+  const renderBlock = (raw: string, isGreeting: boolean) => {
+    if (isGreeting) return `<p class="greeting">${escapeHtml(raw)}</p>`
+    if (raw.startsWith('“') || raw.startsWith('"')) {
+      return `<blockquote>${escapeHtml(raw)}</blockquote>`
+    }
+    const numbered = /^(\d+)\.\s*([^:]+):\s*([\s\S]+)$/u.exec(raw)
+    if (numbered) {
+      return `<div class="point"><div class="point-head"><span class="point-num">${escapeHtml(numbered[1])}</span><span class="point-title">${escapeHtml(numbered[2].trim())}</span></div><p class="point-body">${escapeHtml(numbered[3].trim())}</p></div>`
+    }
+    return `<p>${escapeHtml(raw)}</p>`
+  }
+
+  const totalPages = pages.length
+  const renderedPages = pages.map((items, pageIndex) => {
+    const isFirst = pageIndex === 0
+    const isLast = pageIndex === totalPages - 1
+    const body = items.map((item, idx) => renderBlock(item, isFirst && idx === 0)).join('')
+    const header = isFirst
+      ? `<table class="letterhead"><tr>
+          <td class="lh-logo"><img src="${escapeHtml(churchEmblem)}" alt="Church emblem"></td>
+          <td class="lh-center">
+            <div class="praise">${escapeHtml(labels.praise)}</div>
+            <div class="church">${escapeHtml(labels.ministry)}</div>
+            <div class="movement">${escapeHtml(labels.movement)} &middot; ${escapeHtml(year)}</div>
+          </td>
+          <td class="lh-logo lh-right"><img src="${escapeHtml(ydmLogo)}" alt="YDM logo"></td>
+        </tr></table>
+        <div class="gold-rule"></div>
+        <div class="title-wrap">
+          <div class="marker">${escapeHtml(theme.marker)}</div>
+          <h1>${escapeHtml(title)}</h1>
+        </div>`
+      : `<table class="mini-header"><tr>
+          <td><span class="mini-title">${escapeHtml(title)}</span> &middot; ${escapeHtml(labels.part)}</td>
+          <td class="mini-right">${escapeHtml(labels.movement)} &middot; ${escapeHtml(year)}</td>
+        </tr></table>
+        <div class="gold-rule"></div>`
+    const signatures = isLast
+      ? `<table class="signatures"><tr>
+          <td><div class="sig-line">${escapeHtml(labels.president)}</div></td>
+          <td class="sig-gap"></td>
+          <td><div class="sig-line">${escapeHtml(labels.pastor)}</div></td>
+        </tr></table>`
+      : ''
+    return `<article class="page">
+      <div class="inner-border"></div>
+      <div class="page-content">${header}<section class="content">${body}</section>${signatures}</div>
+      <table class="page-footer"><tr>
+        <td>${escapeHtml(labels.ministry)} &middot; ${escapeHtml(labels.movement)} ${escapeHtml(year)}</td>
+        <td class="pf-right">${escapeHtml(labels.page)} ${pageIndex + 1} / ${totalPages}</td>
+      </tr></table>
+    </article>`
   }).join('')
-  const renderedPages = pages.map((items, index) => `<main class="page page-${index + 1}">
-    <div class="topline"><span>${escapeHtml(labels.ministry)}</span><span>${escapeHtml(year)}</span></div>
-    ${index === 0 ? `<header><img src="${ydmLogo}" width="70" height="70" alt=""><div class="marker">${theme.marker}</div><h1>${escapeHtml(title)}</h1><div class="rule"></div></header>` : `<header class="continuation"><img src="${ydmLogo}" width="44" height="44" alt=""><div><div class="part">${escapeHtml(labels.part)}</div><h2>${escapeHtml(title)}</h2></div></header>`}
-    <section class="content">${renderParagraphs(items, index)}</section>
-    ${index === 0 ? `<div class="page-number">01</div>` : ''}
-    ${index === 1 ? '<div class="page-number">02</div>' : ''}
-  </main>`).join('')
+
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><style>
-    @page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#fff;color:#24312d;font-family:${language === 'ta' ? "'Noto Sans Tamil', 'Latha', Arial" : "Arial, sans-serif"}}
-    .page{position:relative;width:794px;min-height:1060px;padding:34px 56px 48px;overflow:hidden;background:linear-gradient(145deg,${theme.soft} 0,#fff 27%,#fff 100%);border:1px solid ${theme.line};page-break-after:always}
-    .page:before{content:'';position:absolute;right:-90px;top:-110px;width:260px;height:260px;border:34px solid ${theme.line};border-radius:50%;opacity:.24}.page-2:before{left:-110px;right:auto;top:auto;bottom:-120px}
-    .topline{position:relative;z-index:1;display:flex;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid ${theme.line};color:${theme.accent};font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
-    header{position:relative;z-index:1;text-align:center;padding:24px 0 18px}header img{object-fit:contain}.marker{margin:8px 0 4px;color:${theme.accent};font-size:10px;font-weight:900;letter-spacing:3px}h1{margin:5px 0;color:${theme.ink};font:700 38px/1.12 Georgia,serif}.rule{width:54px;height:4px;margin:16px auto 0;border-radius:9px;background:${theme.accent}}
-    .continuation{display:flex;align-items:center;gap:16px;text-align:left;border-bottom:1px solid ${theme.line};padding:18px 0}.continuation h2{margin:3px 0 0;color:${theme.ink};font:700 24px/1.2 Georgia,serif}.part{color:${theme.accent};font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
-    .content{position:relative;z-index:1;padding-top:14px;font-size:${language === 'ta' ? '14.5px' : '15px'};line-height:${language === 'ta' ? '1.82' : '1.72'};text-align:left}.content p{margin:0 0 17px}.content p:first-child{color:${theme.ink};font:700 ${language === 'ta' ? '18px' : '19px'}/1.6 Georgia,serif}blockquote{margin:2px 0 20px;padding:14px 18px;border-left:4px solid ${theme.accent};background:${theme.soft};color:${theme.ink};font:italic 15px/1.65 Georgia,serif}
-    .page-number{position:absolute;right:56px;bottom:24px;color:${theme.accent};font:800 11px Georgia,serif;letter-spacing:1px}
+    @page{size:A4 portrait;margin:0}
+    *{box-sizing:border-box}
+    body{margin:0;padding:0;background:#fff;color:#1f2f2a;font-family:${language === 'ta' ? "'Noto Sans Tamil','Latha',Arial,sans-serif" : "'Segoe UI',Arial,sans-serif"}}
+    .page{position:relative;width:794px;height:1122px;padding:24px 40px 48px;overflow:hidden;background:#ffffff;border:2px solid ${theme.accent}}
+    .inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid ${theme.gold};pointer-events:none}
+    .page-content{position:relative}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}
+    table.letterhead td{border:0;padding:0;vertical-align:middle}
+    .lh-logo{width:70px;text-align:left}.lh-right{text-align:right}
+    .lh-logo img{width:60px;height:60px;object-fit:contain;display:inline-block}
+    .lh-center{text-align:center;padding:0 10px}
+    .praise{font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#8b6a1c}
+    .church{margin-top:3px;font-family:Georgia,'Times New Roman',serif;font-size:17.5px;font-weight:700;color:${theme.ink};line-height:1.2}
+    .movement{margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${theme.accent}}
+    table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:${theme.accent};vertical-align:middle}
+    .mini-title{font-weight:800;color:${theme.ink}}
+    .mini-right{text-align:right;width:230px;color:#64748b !important;font-size:9.5px !important}
+    .gold-rule{height:2px;background:${theme.gold};margin:8px 0 12px}
+    .title-wrap{text-align:center;margin-bottom:10px}
+    .marker{display:inline-block;padding:2px 10px;border-radius:3px;background:${theme.soft};border:1px solid ${theme.border};color:${theme.accent};font-size:8.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+    h1{margin:6px 0 0;color:${theme.ink};font:700 ${language === 'ta' ? '26px' : '29px'}/1.16 Georgia,serif}
+    .content{font-size:${language === 'ta' ? '11.4px' : '12.2px'};line-height:${language === 'ta' ? '1.58' : '1.52'};text-align:left}
+    .greeting{margin:0 0 10px;padding:8px 12px;border-radius:5px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${language === 'ta' ? '12px' : '12.8px'};line-height:1.45}
+    p{margin:0 0 9px;color:#243530;text-align:justify}
+    blockquote{margin:0 0 10px;padding:7px 13px;border-left:3.5px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font:italic ${language === 'ta' ? '11px' : '11.6px'}/1.46 Georgia,serif}
+    .point{margin:0 0 9px;padding:7px 11px;border:1px solid #e2e8e5;border-left:3px solid ${theme.accent};border-radius:4px;background:#fcfdfd}
+    .point-head{display:table;width:100%;margin-bottom:3px}
+    .point-num{display:table-cell;width:22px;vertical-align:middle;font-size:10px;font-weight:800;color:${theme.accent}}
+    .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '11.5px' : '12px'};font-weight:800;color:${theme.ink}}
+    .point-body{margin:0;padding-left:22px;font-size:${language === 'ta' ? '10.9px' : '11.5px'};line-height:${language === 'ta' ? '1.52' : '1.46'};color:#2c3f39;text-align:justify}
+    table.signatures{margin-top:26px}
+    table.signatures td{border:0;padding:0;text-align:center;width:40%}
+    table.signatures td.sig-gap{width:20%}
+    .sig-line{border-top:1.5px solid ${theme.accent};padding-top:6px;font-size:10.5px;font-weight:700;color:${theme.ink}}
+    table.page-footer{position:absolute;bottom:16px;left:40px;right:40px;width:710px;border-top:1px solid #d5e2dc}
+    table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#64748b}
+    .pf-right{text-align:right;font-weight:700;color:${theme.accent} !important;width:90px}
   </style></head><body>${renderedPages}</body></html>`
 }
 
