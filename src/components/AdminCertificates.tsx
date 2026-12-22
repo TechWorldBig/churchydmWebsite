@@ -278,12 +278,13 @@ export default function AdminCertificates() {
     setError('')
     setDownloadingJpgId(award.id)
     try {
-      await downloadHtmlJpg(certificateCanvasDocument(award), `${certBaseName(award)}.jpg`, {
+      await downloadHtmlJpg(certificateDocument(award), `${certBaseName(award)}.jpg`, {
         width: 1120,
         height: 792,
         selector: '.ydm-certificate',
         scale: 2,
         quality: 0.94,
+        fallbackHtml: certificateCanvasDocument(award),
       })
     } catch {
       setError('JPG download failed. Please try again.')
