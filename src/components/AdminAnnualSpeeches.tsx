@@ -22,7 +22,7 @@ function yearlySnapshot(data: AnnualData, year: string) {
   const points = data.points.filter(row => row.date.startsWith(prefix))
   const gallery = data.gallery.filter(row => row.date.startsWith(prefix))
   const weekly = data.weekly.filter(row => row.date.startsWith(prefix))
-  const leaders = data.members.filter(member => { const role = member.role.toLowerCase(); return role && !role.includes('member') && !role.includes('children') })
+  const leaders = data.members.filter(member => { const role = member.role.toLowerCase(); return role && !role.includes('member') && !role.includes('child') && !role.includes('elder') })
   return {
     hasData: attendance.length + points.length + gallery.length + weekly.length > 0,
     memberCount: data.members.length,
@@ -221,6 +221,8 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
         movement: 'Youth Divine Movement',
         praise: 'கர்த்தருக்கு ஸ்தோத்திரம்',
         part: 'தொடர்ச்சி',
+        president: 'YDM தலைவர்',
+        pastor: 'சபை போதகர்',
         page: 'பக்கம்',
       }
     : {
@@ -228,6 +230,8 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
         movement: 'Youth Divine Movement',
         praise: 'Praise the Lord',
         part: 'Continued',
+        president: 'YDM President',
+        pastor: 'Church Pastor',
         page: 'Page',
       }
   const theme = isWelcome
@@ -285,19 +289,19 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
     table.mini-header td{border:0;padding:0 0 4px;font-size:10.5px;color:${theme.accent};vertical-align:middle}
     .mini-title{font-weight:800;color:${theme.ink}}
     .mini-right{text-align:right;width:230px;color:#64748b !important;font-size:9.5px !important}
-    .gold-rule{height:2px;background:${theme.gold};margin:8px 0 11px}
-    .title-wrap{text-align:center;margin-bottom:9px}
+    .gold-rule{height:2px;background:${theme.gold};margin:6px 0 8px}
+    .title-wrap{text-align:center;margin-bottom:7px}
     .marker{display:inline-block;padding:2px 10px 3px;border-radius:3px;background:${theme.soft};border:1px solid ${theme.border};color:${theme.accent};font-size:8.5px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-    h1{margin:5px 0 0;color:${theme.ink};font:700 ${language === 'ta' ? '24px' : '28px'}/1.18 Georgia,serif}
-    .content{font-size:${language === 'ta' ? '11.2px' : '12px'};line-height:${language === 'ta' ? '1.56' : '1.5'};text-align:left}
-    .greeting{margin:0 0 9px;padding:7px 12px 9px;border-radius:5px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${language === 'ta' ? '11.6px' : '12.5px'};line-height:1.45}
-    p{margin:0 0 8px;color:#243530;text-align:justify}
-    blockquote{margin:0 0 9px;padding:6px 13px 8px;border-left:3.5px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font:italic ${language === 'ta' ? '10.8px' : '11.4px'}/1.45 Georgia,serif}
-    .point{margin:0 0 8px;padding:6px 11px 8px;border:1px solid #e2e8e5;border-left:3px solid ${theme.accent};border-radius:4px;background:#fcfdfd}
-    .point-head{display:table;width:100%;margin-bottom:2px}
-    .point-num{display:table-cell;width:22px;vertical-align:middle;font-size:10px;font-weight:800;color:${theme.accent}}
-    .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '11.2px' : '11.8px'};font-weight:800;color:${theme.ink}}
-    .point-body{margin:0;padding-left:22px;font-size:${language === 'ta' ? '10.6px' : '11.3px'};line-height:${language === 'ta' ? '1.5' : '1.44'};color:#2c3f39;text-align:justify}
+    h1{margin:4px 0 0;color:${theme.ink};font:700 ${language === 'ta' ? '22px' : '26px'}/1.15 Georgia,serif}
+    .content{font-size:${language === 'ta' ? '10.3px' : '11.2px'};line-height:${language === 'ta' ? '1.42' : '1.4'};text-align:left}
+    .greeting{margin:0 0 7px;padding:6px 11px 7px;border-radius:5px;background:${theme.soft};color:${theme.ink};font-weight:700;font-size:${language === 'ta' ? '10.7px' : '11.6px'};line-height:1.38}
+    p{margin:0 0 6px;color:#243530;text-align:justify}
+    blockquote{margin:0 0 7px;padding:5px 12px 6px;border-left:3.5px solid ${theme.gold};background:${theme.soft};color:${theme.ink};font:italic ${language === 'ta' ? '10px' : '10.7px'}/1.38 Georgia,serif}
+    .point{margin:0 0 6px;padding:5px 10px 6px;border:1px solid #e2e8e5;border-left:3px solid ${theme.accent};border-radius:4px;background:#fcfdfd}
+    .point-head{display:table;width:100%;margin-bottom:1.5px}
+    .point-num{display:table-cell;width:20px;vertical-align:middle;font-size:9.5px;font-weight:800;color:${theme.accent}}
+    .point-title{display:table-cell;vertical-align:middle;font-size:${language === 'ta' ? '10.3px' : '11.1px'};font-weight:800;color:${theme.ink}}
+    .point-body{margin:0;padding-left:20px;font-size:${language === 'ta' ? '9.8px' : '10.6px'};line-height:${language === 'ta' ? '1.4' : '1.38'};color:#2c3f39;text-align:justify}
     table.page-footer{position:absolute;bottom:18px;left:40px;right:40px;width:710px;border-top:1px solid #d5e2dc}
     table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#64748b}
     .pf-right{text-align:right;font-weight:700;color:${theme.accent} !important;width:90px}
@@ -326,7 +330,7 @@ async function documentHtml(title: string, kind: SpeechKind, language: Language,
       const nextH = h('[data-m="next"]')
       if (firstH > 0) firstMax = INNER_H - firstH - SAFETY_PX
       if (nextH > 0) nextMax = INNER_H - nextH - SAFETY_PX
-      blockHeights = blockMarkup.map((_, idx) => Math.ceil(h(`[data-m-b="${idx}"]`)) || 64)
+      blockHeights = blockMarkup.map((_, idx) => doc.querySelector(`[data-m-b="${idx}"]`)?.getBoundingClientRect().height || 64)
     }
   } finally {
     frame.remove()

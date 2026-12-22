@@ -317,7 +317,7 @@ function buildPrizeListHtml(params: {
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
 body{margin:0;padding:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif;color:#142f28}
-.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:20px 28px 46px}
+.page{position:relative;width:794px;height:1122px;overflow:hidden;background:#ffffff;border:2px solid #0b5b49;padding:20px 28px 42px}
 .inner-border{position:absolute;top:7px;right:7px;bottom:7px;left:7px;border:1px solid #d4b25c;pointer-events:none}
 .accent-bar{height:4px;background:#0b5b49;margin:0 0 10px}
 .page-content{position:relative}
@@ -360,7 +360,7 @@ tbody tr:nth-child(even){background:#f8fbfa}
 .badge.first{background:#fef3c7;border:1px solid #d97706;color:#92400e}
 .badge.second{background:#f1f5f9;border:1px solid #94a3b8;color:#334155}
 .empty{text-align:center;color:#64748b;font-style:italic;padding:8px}
-table.signatures{position:absolute;bottom:54px;left:28px;right:28px;width:734px;border-collapse:collapse;margin:0}
+table.signatures{position:absolute;bottom:48px;left:28px;right:28px;width:734px;border-collapse:collapse;margin:0}
 table.signatures td{border:0;padding:0;text-align:center;width:40%}
 table.signatures td.sig-gap{width:20%}
 .sig-line{border-top:1.5px solid #0b5b49;padding-top:6px;font-size:10.5px;font-weight:700;color:#12352d;letter-spacing:.4px}
@@ -420,11 +420,11 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
 
   // Measure real rendered pixel heights in a hidden 794px iframe so every page fills cleanly without gaps
   const BLOCK_GAP = 8
-  const SAFETY_PX = 8
-  const INNER_PAGE_H = 1122 - 4 - 20 - 46 // height - top/bottom borders - top/bottom padding
+  const SAFETY_PX = 4
+  const INNER_PAGE_H = 1122 - 4 - 20 - 42 // height - top/bottom borders - top/bottom padding
   let firstPageMax = 840
-  let nextPageMax = 995
-  let signatureHeight = 52
+  let nextPageMax = 1000
+  let signatureReserve = 38
   const sectionMeasures = sections.map(section => ({
     chromeH: 48,
     emptyH: 30,
@@ -457,12 +457,15 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
       const miniEl = doc.querySelector('[data-m="mini"]')
       const sigEl = doc.querySelector('[data-m="sig"]')
 
-      const fullH = Math.ceil(measureOuter(fullEl))
-      const miniH = Math.ceil(measureOuter(miniEl))
+      const fullH = measureOuter(fullEl)
+      const miniH = measureOuter(miniEl)
       if (fullH > 0) firstPageMax = INNER_PAGE_H - fullH - SAFETY_PX
       if (miniH > 0) nextPageMax = INNER_PAGE_H - miniH - SAFETY_PX
-      const sigH = Math.ceil(measureOuter(sigEl))
-      if (sigH > 0) signatureHeight = sigH + 24
+      const sigH = measureOuter(sigEl)
+      if (sigH > 0) {
+        // Signatures sit at bottom: 48px (4px above .page-content bottom); reserve only the overhang + 12px gap
+        signatureReserve = Math.max(0, (48 + sigH) - 44) + 12
+      }
 
       sections.forEach((section, idx) => {
         const wrapper = doc.querySelector(`[data-m-sec="${idx}"]`)
@@ -471,10 +474,10 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
         const theadH = wrapper.querySelector('thead')?.getBoundingClientRect().height || 22
         const rows = [...wrapper.querySelectorAll('tbody tr')]
         sectionMeasures[idx] = {
-          chromeH: Math.ceil(headH + theadH) + 1,
-          emptyH: Math.ceil(rows[0]?.getBoundingClientRect().height || 30),
+          chromeH: headH + theadH,
+          emptyH: rows[0]?.getBoundingClientRect().height || 30,
           rowHeights: section.rows.length
-            ? rows.map(row => Math.ceil(row.getBoundingClientRect().height))
+            ? rows.map(row => row.getBoundingClientRect().height)
             : [],
         }
       })
@@ -497,12 +500,13 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
     const currentIdx = () => pageChunks.length - 1
 
     if (!section.rows.length) {
-      const needed = measure.chromeH + measure.emptyH + BLOCK_GAP
+      const gap = pageChunks[currentIdx()].length > 0 ? BLOCK_GAP : 0
+      const needed = gap + measure.chromeH + measure.emptyH
       if (pageChunks[currentIdx()].length > 0 && usedHeight + needed > pageMax(currentIdx())) {
         pushNewPage()
       }
       pageChunks[currentIdx()].push(renderBlock(section, [], false))
-      usedHeight += needed
+      usedHeight += (pageChunks[currentIdx()].length > 1 ? BLOCK_GAP : 0) + measure.chromeH + measure.emptyH
       return
     }
 
@@ -510,7 +514,8 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
     while (offset < section.rows.length) {
       const idx = currentIdx()
       const maxH = pageMax(idx)
-      let blockH = measure.chromeH + BLOCK_GAP
+      const gap = pageChunks[idx].length > 0 ? BLOCK_GAP : 0
+      let blockH = gap + measure.chromeH
       let end = offset
 
       while (end < section.rows.length) {
@@ -540,8 +545,8 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
     }
   })
 
-  // Ensure signature block fits cleanly on the final page
-  if (usedHeight + signatureHeight > pageMax(pageChunks.length - 1)) {
+  // Ensure signature block clears the last table cleanly on the final page
+  if (usedHeight + signatureReserve > pageMax(pageChunks.length - 1)) {
     pushNewPage()
   }
 
