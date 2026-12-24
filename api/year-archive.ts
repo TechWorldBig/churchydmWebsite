@@ -13,7 +13,7 @@ export const validPrize = (value: any): boolean => validText(value?.id, 100) && 
 export const validAnnualProgram = (program: any): boolean => {
   const rows = Array.isArray(program?.rows) ? program.rows : []
   return validText(program?.id, 100) && /^\d{4}$/u.test(program?.year) && validDate(program?.date) && program.date.slice(0, 4) === program.year && validText(program?.theme, 300) && validText(program?.themeVerse, 500)
-    && rows.length > 0 && rows.length <= 100 && rows.every((row: any, index: number) => row && typeof row === 'object' && !Array.isArray(row) && row.serialNo === index + 1 && validText(row.programName, 200) && validText(row.memberName, 120))
+    && rows.length > 0 && rows.length <= 100 && rows.every((row: any, index: number) => row && typeof row === 'object' && !Array.isArray(row) && row.serialNo === index + 1 && validText(row.programName, 200) && validText(row.memberName, 120) && (row.memberRole === undefined || validText(row.memberRole, 100)))
 }
 
 export default async function handler(req: any, res: any) {
