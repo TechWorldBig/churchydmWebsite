@@ -15,6 +15,7 @@ export default function AdminAnnualProgram() {
   const [theme, setTheme] = useState('')
   const [themeVerse, setThemeVerse] = useState('')
   const [rows, setRows] = useState<AnnualProgramRow[]>([emptyRow()])
+  const [customNameRows, setCustomNameRows] = useState<Set<number>>(() => new Set())
   const [members, setMembers] = useState<Member[]>([])
   const [archiveAfterDownload, setArchiveAfterDownload] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -26,7 +27,19 @@ export default function AdminAnnualProgram() {
 
   const updateRow = (index: number, field: 'programName' | 'memberName', value: string) => setRows(current => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row))
   const addRow = () => setRows(current => [...current, { ...emptyRow(), serialNo: current.length + 1 }])
-  const removeRow = (index: number) => setRows(current => current.filter((_, rowIndex) => rowIndex !== index).map((row, rowIndex) => ({ ...row, serialNo: rowIndex + 1 })))
+  const removeRow = (index: number) => {
+    setRows(current => current.filter((_, rowIndex) => rowIndex !== index).map((row, rowIndex) => ({ ...row, serialNo: rowIndex + 1 })))
+    setCustomNameRows(current => new Set([...current].filter(rowIndex => rowIndex !== index).map(rowIndex => rowIndex > index ? rowIndex - 1 : rowIndex)))
+  }
+  const chooseMemberName = (index: number, value: string) => {
+    if (value === '__custom__') {
+      setCustomNameRows(current => new Set(current).add(index))
+      updateRow(index, 'memberName', '')
+      return
+    }
+    setCustomNameRows(current => { const next = new Set(current); next.delete(index); return next })
+    updateRow(index, 'memberName', value)
+  }
 
   const download = async () => {
     if (busy) return
@@ -49,8 +62,7 @@ export default function AdminAnnualProgram() {
       <label className="field-label">Theme of {year}<input value={theme} onChange={event => setTheme(event.target.value)} className="field" maxLength={300} placeholder="Enter the annual theme" /></label>
     </div>
     <label className="field-label mt-4">Theme verse<textarea value={themeVerse} onChange={event => setThemeVerse(event.target.value)} className="field min-h-24 resize-y" maxLength={500} placeholder="Example: “Let all that you do be done in love.” — 1 Corinthians 16:14" /></label>
-    <div className="mt-6 max-w-full overflow-x-auto rounded-2xl border border-slate-200" tabIndex={0} aria-label="Annual program entries table. Swipe or use Shift and mouse wheel to view all columns."><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="w-20 px-4 py-3">Sl.No</th><th className="px-4 py-3">Name of program</th><th className="px-4 py-3">Member name</th><th className="w-16 px-4 py-3"><span className="sr-only">Action</span></th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={index}><td className="px-4 py-3 text-center font-black">{row.serialNo}</td><td className="px-4 py-3"><input aria-label={`Program name ${row.serialNo}`} value={row.programName} onChange={event => updateRow(index, 'programName', event.target.value)} className="field" maxLength={200} /></td><td className="px-4 py-3"><input aria-label={`Member name ${row.serialNo}`} list="annual-program-members" value={row.memberName} onChange={event => updateRow(index, 'memberName', event.target.value)} className="field" maxLength={120} /></td><td className="px-4 py-3"><button type="button" aria-label={`Remove row ${row.serialNo}`} title="Remove row" disabled={rows.length === 1} onClick={() => removeRow(index)} className="inline-grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={17} /></button></td></tr>)}</tbody></table></div>
-    <datalist id="annual-program-members">{memberNames.map(name => <option key={name} value={name} />)}</datalist>
+    <div className="mt-6 max-w-full overflow-x-auto rounded-2xl border border-slate-200" tabIndex={0} aria-label="Annual program entries table. Swipe or use Shift and mouse wheel to view all columns."><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="w-20 px-4 py-3">Sl.No</th><th className="px-4 py-3">Name of program</th><th className="px-4 py-3">Member name</th><th className="w-16 px-4 py-3"><span className="sr-only">Action</span></th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={index}><td className="px-4 py-3 text-center font-black">{row.serialNo}</td><td className="px-4 py-3"><input aria-label={`Program name ${row.serialNo}`} value={row.programName} onChange={event => updateRow(index, 'programName', event.target.value)} className="field" maxLength={200} /></td><td className="px-4 py-3">{customNameRows.has(index) ? <input autoFocus aria-label={`Custom member or team name ${row.serialNo}`} value={row.memberName} onChange={event => updateRow(index, 'memberName', event.target.value)} className="field" maxLength={120} placeholder="Example: Mary with her team" /> : <select aria-label={`Member name ${row.serialNo}`} value={row.memberName} onChange={event => chooseMemberName(index, event.target.value)} className="field"><option value="">Select a member</option>{memberNames.map(name => <option key={name} value={name}>{name}</option>)}<option value="__custom__">Customize…</option></select>}{customNameRows.has(index) && <button type="button" className="mt-2 text-xs font-bold text-emerald-800 underline underline-offset-2" onClick={() => chooseMemberName(index, '')}>Choose a saved member</button>}</td><td className="px-4 py-3"><button type="button" aria-label={`Remove row ${row.serialNo}`} title="Remove row" disabled={rows.length === 1} onClick={() => removeRow(index)} className="inline-grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={17} /></button></td></tr>)}</tbody></table></div>
     <button type="button" onClick={addRow} disabled={rows.length >= 100} className="secondary-dark-btn mt-4"><Plus size={17} /> Add program row</button>
     <div className="mt-7 flex flex-col gap-4 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between"><label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm font-bold text-emerald-900"><input type="checkbox" checked={archiveAfterDownload} onChange={event => setArchiveAfterDownload(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700" /><span><span className="flex items-center gap-2"><Archive size={16} /> Move to Year archive</span><span className="mt-1 block text-xs font-normal text-emerald-800">When checked, this PDF record is saved under {year} after download.</span></span></label><button type="button" onClick={() => void download()} disabled={busy} className="primary-btn shrink-0 justify-center"><Download size={17} /> {busy ? 'Preparing PDF…' : 'Download PDF'}</button></div>
     {message && <p role="status" className={`mt-4 text-sm font-semibold ${message.includes('could not') || message.startsWith('Enter') ? 'text-rose-700' : 'text-emerald-700'}`}>{message}</p>}
