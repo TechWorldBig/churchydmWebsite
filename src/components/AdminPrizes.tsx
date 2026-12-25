@@ -418,6 +418,9 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
     return `<section class="block"><div class="block-head"><span class="block-title">${escapeHtml(section.title)}${suffix}</span><span class="block-count">${section.count}</span></div><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></section>`
   }
 
+  const presentationSections = sections.filter((section, index) => index !== 1 && index !== 2 && section.count > 0)
+  const presentationContent = `${miniHeader}<h1>Prize Presentation List &middot; ${escapeHtml(year)}</h1><p class="subtitle">YDM roles and active members, Bible Quiz, Bible Reference, Song Survey and YDM children</p>${presentationSections.length ? presentationSections.map(section => renderBlock(section, section.rows, false)).join('') : '<p class="empty">No eligible prize entries recorded.</p>'}`
+
   // Measure real rendered pixel heights in a hidden 794px iframe so every page fills cleanly without gaps
   const BLOCK_GAP = 8
   const SAFETY_PX = 4
@@ -425,6 +428,7 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
   let firstPageMax = 840
   let nextPageMax = 1000
   let signatureReserve = 38
+  let presentationHeight = 0
   const sectionMeasures = sections.map(section => ({
     chromeH: 48,
     emptyH: 30,
@@ -441,7 +445,7 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
       const blocksMarkup = sections.map((section, idx) =>
         `<div data-m-sec="${idx}">${renderBlock(section, section.rows, false)}</div>`).join('')
       doc.open()
-      doc.write(`<!doctype html><html><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="full" style="display:flow-root">${fullHeader}</div><div data-m="mini" style="display:flow-root">${miniHeader}</div>${blocksMarkup}<div data-m="sig" style="display:flow-root">${signatures.replace('class="signatures"', 'class="signatures" style="position:static;width:100%"')}</div></div></div></body></html>`)
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body><div class="page" style="height:auto;overflow:visible"><div class="page-content"><div data-m="full" style="display:flow-root">${fullHeader}</div><div data-m="mini" style="display:flow-root">${miniHeader}</div>${blocksMarkup}<div data-m="presentation" style="display:flow-root">${presentationContent}</div><div data-m="sig" style="display:flow-root">${signatures.replace('class="signatures"', 'class="signatures" style="position:static;width:100%"')}</div></div></div></body></html>`)
       doc.close()
 
       const measureOuter = (el: Element | null) => {
@@ -456,6 +460,7 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
       const fullEl = doc.querySelector('[data-m="full"]')
       const miniEl = doc.querySelector('[data-m="mini"]')
       const sigEl = doc.querySelector('[data-m="sig"]')
+      presentationHeight = measureOuter(doc.querySelector('[data-m="presentation"]'))
 
       const fullH = measureOuter(fullEl)
       const miniH = measureOuter(miniEl)
@@ -550,10 +555,10 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
     pushNewPage()
   }
 
-  const totalPages = pageChunks.length
+  const totalPages = pageChunks.length + 1
   const pagesHtml = pageChunks.map((blocks, index) => {
     const isFirst = index === 0
-    const isLast = index === totalPages - 1
+    const isLast = index === pageChunks.length - 1
     return `<article class="page">
       <div class="inner-border"></div>
       <div class="page-content">
@@ -568,7 +573,19 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
     </article>`
   }).join('')
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body>${pagesHtml}</body></html>`
+  const presentationMaxHeight = INNER_PAGE_H - signatureReserve - SAFETY_PX
+  const presentationScale = presentationHeight > presentationMaxHeight ? presentationMaxHeight / presentationHeight : 1
+  const presentationPage = `<article class="page">
+    <div class="inner-border"></div>
+    <div class="page-content" style="transform:scale(${presentationScale});transform-origin:top left;width:${100 / presentationScale}%">${presentationContent}</div>
+    ${signatures}
+    <table class="page-footer"><tr>
+      <td>JSC Youth Divine Movement &middot; Prize Presentation List ${escapeHtml(year)} &middot; Generated on ${escapeHtml(generatedOn)}</td>
+      <td class="pf-right">Page ${totalPages} of ${totalPages}</td>
+    </tr></table>
+  </article>`
+
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body>${pagesHtml}${presentationPage}</body></html>`
 }
 
 export default function AdminPrizes() {
@@ -869,7 +886,7 @@ export default function AdminPrizes() {
           </div>
 
           <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-black text-slate-900">Download full prize list ({year})</p>
+            <div><p className="font-black text-slate-900">Download full prize list ({year})</p><p className="mt-1 text-xs text-slate-600">Includes a separate presentation page without members below {MIN_ACTIVE_ATTENDANCE_PCT}% or attendance 1st and 2nd prizes.</p></div>
             <button type="button" onClick={() => void handleDownloadPdf()} disabled={downloading || totalPrizes === 0} className="primary-btn shrink-0 disabled:cursor-not-allowed disabled:opacity-60">
               <Download size={17} /> {downloading ? 'Preparing PDF…' : 'Download PDF'}
             </button>
