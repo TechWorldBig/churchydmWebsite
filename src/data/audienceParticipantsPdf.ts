@@ -3,6 +3,22 @@ import { officialLetterheadCss, officialLetterheadHtml } from './reportHeader'
 const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character)
 
 export function audienceParticipantsHtml(programName: string, year: string) {
-  const rows = Array.from({ length: 5 }, () => '<tr><td></td><td></td><td></td><td></td><td></td></tr>').join('')
-  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:11mm}*{box-sizing:border-box}body{margin:0;color:#102a24;font-family:Arial,sans-serif}.page{min-height:187mm;border:2px solid #0b5b49;padding:18px 22px;background:#fff}${officialLetterheadCss}.document-title{text-align:center;margin:3px 0 14px;font-family:Georgia,"Times New Roman",serif;font-size:20px;color:#071f19}.program-name{margin:0 0 14px;font-size:13px;font-weight:700}.program-name span{display:inline-block;min-width:440px;border-bottom:1px solid #172b24;padding:0 8px 4px;font-weight:600}table.participants{width:100%;border-collapse:collapse;table-layout:fixed}.participants th{background:#0b5b49;color:#fff;padding:9px 8px;font-size:11px;text-align:left}.participants th:first-child{width:78px;text-align:center}.participants th:nth-child(2){width:32%}.participants th:nth-child(3){width:19%}.participants th:nth-child(4){width:18%}.participants td{border:1px solid #7e968e;height:17mm;padding:8px;font-size:12px;vertical-align:top}.signatures{display:flex;justify-content:space-between;margin:30px 42px 0}.signature{width:220px;border-top:1px solid #172b24;padding-top:7px;text-align:center;font-size:11px;font-weight:700}.footer{margin-top:12px;text-align:center;color:#667b74;font-size:9px;letter-spacing:.3px}</style></head><body><main class="page">${officialLetterheadHtml('Annual Day Program · Audience Participants', year)}<h1 class="document-title">Audience Participant Register</h1><p class="program-name">Program name: <span>${escapeHtml(programName)}</span></p><table class="participants"><thead><tr><th>Serial number</th><th>Participant&apos;s name</th><th>Place</th><th>Phone number</th><th>Signature</th></tr></thead><tbody>${rows}</tbody></table><div class="signatures"><div class="signature">YDM President signature</div><div class="signature">Pastor signature</div></div><p class="footer">Annual Day Program · ${escapeHtml(year)}</p></main></body></html>`
+  const rows = Array.from({ length: 5 }, () => '<tr><td></td><td></td></tr>').join('')
+  const tables = Array.from({ length: 5 }, () => `<table class="participants"><thead><tr><th>Serial number</th><th>Participant&apos;s name</th></tr></thead><tbody>${rows}</tbody></table>`).join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+@page{size:A4 portrait;margin:11mm}*{box-sizing:border-box}
+body{margin:0;color:#102a24;font-family:Arial,sans-serif}
+.page{width:190mm;height:274mm;border:2px solid #0b5b49;padding:16px;background:#fff}
+${officialLetterheadCss}
+.document-title{text-align:center;margin:2px 0 8px;font-family:Georgia,"Times New Roman",serif;font-size:18px;color:#071f19}
+.program-name{margin:0 0 8px;font-size:13px;font-weight:700}
+.program-name span{font-weight:400}
+table.participants{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 3mm}
+.participants th{background:#007e60;color:#fff;padding:3px 10px;font-size:10px;text-align:left;height:6mm}
+.participants th:first-child{width:115px}
+.participants td{border:1px solid #172b24;height:6.2mm}
+.signatures{display:flex;justify-content:space-between;margin:16px 12px 0}
+.signature{width:190px;border-top:1px solid #172b24;padding-top:7px;text-align:center;font-size:11px;font-weight:700}
+.footer{margin-top:9px;text-align:center;color:#667b74;font-size:9px}
+</style></head><body><main class="page">${officialLetterheadHtml('Annual Day Program · Audience Participants', year)}<h1 class="document-title">Audience Participant Register</h1><p class="program-name">Program name: <span>${escapeHtml(programName)}</span></p>${tables}<div class="signatures"><div class="signature">YDM President signature</div><div class="signature">Pastor signature</div></div><p class="footer">Annual Day Program · ${escapeHtml(year)}</p></main></body></html>`
 }
