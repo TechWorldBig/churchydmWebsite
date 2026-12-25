@@ -17,8 +17,8 @@ ${officialLetterheadCss}
 table.participants{width:100%;border-collapse:collapse;table-layout:fixed;margin:0}
 .participants th{background:#007e60;color:#fff;padding:3px 10px;font-size:10px;text-align:left;height:6mm}
 .participants th:first-child{width:115px}
-.participants td{border:1px solid #172b24;height:6.2mm}
-.signatures{display:flex;justify-content:space-between;margin:16px 12px 0}
+.participants td{border:1px solid #172b24;height:5.2mm}
+.signatures{display:flex;justify-content:space-between;margin:16mm 12px 0}
 .signature{width:190px;border-top:1px solid #172b24;padding-top:7px;text-align:center;font-size:11px;font-weight:700}
 .footer{margin-top:9px;text-align:center;color:#667b74;font-size:9px}
 </style></head><body><main class="page">${officialLetterheadHtml('Annual Day Program · Audience Participants', year)}<h1 class="document-title">Audience Participant Register</h1>${tables}<div class="signatures"><div class="signature">YDM President signature</div><div class="signature">Pastor signature</div></div><p class="footer">Annual Day Program · ${escapeHtml(year)}</p></main></body></html>`
