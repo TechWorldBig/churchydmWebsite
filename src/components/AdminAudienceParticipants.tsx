@@ -10,7 +10,7 @@ const readImage = (file: File) => new Promise<string>((resolve, reject) => { con
 
 export default function AdminAudienceParticipants() {
   const bounds = currentYearDateBounds()
-  const [programName, setProgramName] = useState('')
+  const [programNames, setProgramNames] = useState(() => Array(5).fill('') as string[])
   const [eventDate, setEventDate] = useState(todayDate())
   const [image, setImage] = useState('')
   const [imageName, setImageName] = useState('')
@@ -20,6 +20,7 @@ export default function AdminAudienceParticipants() {
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const year = eventDate.slice(0, 4)
+  const updateProgramName = (index: number, value: string) => setProgramNames(current => current.map((name, position) => position === index ? value : name))
   const groupedSheets = useMemo(() => [...sheets.reduce((groups, sheet) => { const items = groups.get(sheet.year) || []; items.push(sheet); groups.set(sheet.year, items); return groups }, new Map<string, AudienceParticipantSheet[]>())].sort(([left], [right]) => right.localeCompare(left)), [sheets])
 
   const load = () => { setLoading(true); return getAudienceParticipantSheets().then(setSheets).catch(() => setMessage('Archived sheets could not be loaded. Please refresh and try again.')).finally(() => setLoading(false)) }
@@ -33,18 +34,18 @@ export default function AdminAudienceParticipants() {
   }
 
   const downloadBlank = async () => {
-    if (!programName.trim()) { setMessage('Enter the program name before downloading the form.'); return }
+    if (programNames.some(name => !name.trim())) { setMessage('Enter all five program names before downloading the form.'); return }
     setBusy(true); setMessage('')
-    try { await downloadHtmlPdf(audienceParticipantsHtml(programName.trim(), year), `audience-participants-${programName.trim().replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${year}.pdf`, 'a4', '.page'); setMessage('Participant form downloaded.') }
+    try { await downloadHtmlPdf(audienceParticipantsHtml(programNames.map(name => name.trim()), year), `audience-participants-${year}.pdf`, 'a4', '.page'); setMessage('Participant form downloaded.') }
     catch { setMessage('The participant form could not be downloaded. Please try again.') }
     finally { setBusy(false) }
   }
 
   const upload = async () => {
-    if (!programName.trim() || !eventDate || !image) { setMessage('Enter the program name and event date, then choose the completed sheet image.'); return }
+    if (programNames.some(name => !name.trim()) || !eventDate || !image) { setMessage('Enter all five program names and the event date, then choose the completed sheet image.'); return }
     setBusy(true); setMessage('')
     try {
-      const result = await archiveAudienceParticipantSheet({ id: crypto.randomUUID(), year, programName: programName.trim(), eventDate, image })
+      const result = await archiveAudienceParticipantSheet({ id: crypto.randomUUID(), year, programName: programNames.map(name => name.trim()).join(' · ').slice(0, 200), eventDate, image })
       setSheets(current => [result.sheet, ...current]); setImage(''); setImageName(''); if (inputRef.current) inputRef.current.value = ''
       setMessage(`Completed sheet uploaded to the ${year} archive.`)
     } catch { setMessage('The completed sheet could not be uploaded. Please try again.') }
@@ -63,9 +64,9 @@ export default function AdminAudienceParticipants() {
   return <div className="grid gap-6">
     <section className="soft-card mt-6">
       <div><p className="eyebrow">Annual Day register</p><h2 className="mt-1 text-2xl font-black">Audience program participants</h2><p className="mt-1 max-w-2xl text-sm text-slate-500">Download five branded tables, each with five blank rows. After the event, photograph or scan the completed sheets and upload each image to the archive.</p></div>
-      <div className="mt-6 grid gap-4 md:grid-cols-[1fr_220px]"><label className="field-label">Program name<input value={programName} onChange={event => setProgramName(event.target.value)} className="field" maxLength={200} placeholder="Example: Bible Quiz for Audience" /></label><label className="field-label">Event date<input type="date" min={bounds.min} max={bounds.max} value={eventDate} onChange={event => setEventDate(event.target.value)} className="field" /></label></div>
-      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="border-b-2 border-amber-400 bg-emerald-950 px-5 py-4 text-center text-white"><p className="font-serif text-lg font-bold">Jehovah Salvation Church, Kollemcode</p><p className="text-xs text-emerald-100">Annual Day Program · {year}</p></div><div className="p-5"><p className="mb-4 text-sm font-bold">Program name: <span className="font-normal">{programName || '____________________________'}</span></p><div className="grid grid-cols-[minmax(100px,18%)_1fr] text-sm">{['Serial number', "Participant's name"].map(heading => <div key={heading} className="border bg-emerald-700 p-3 font-bold text-white">{heading}</div>)}{Array.from({ length: 10 }, (_, index) => <div className="min-h-20 border" key={index}></div>)}</div><div className="mt-10 flex justify-between gap-4 px-2 text-sm font-bold sm:px-10"><span className="w-52 border-t border-slate-700 pt-2 text-center">YDM President signature</span><span className="w-52 border-t border-slate-700 pt-2 text-center">Pastor signature</span></div></div></div>
-      <p className="mt-3 text-xs text-slate-500">The single-page PDF contains five tables like this preview, followed by the signatures.</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-2">{programNames.map((name, index) => <label className="field-label" key={index}>Program name {index + 1}<input value={name} onChange={event => updateProgramName(index, event.target.value)} className="field" maxLength={200} placeholder={index === 0 ? 'Example: Bible Quiz for Audience' : `Enter program ${index + 1}`} /></label>)}<label className="field-label">Event date<input type="date" min={bounds.min} max={bounds.max} value={eventDate} onChange={event => setEventDate(event.target.value)} className="field" /></label></div>
+      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="border-b-2 border-amber-400 bg-emerald-950 px-5 py-4 text-center text-white"><p className="font-serif text-lg font-bold">Jehovah Salvation Church, Kollemcode</p><p className="text-xs text-emerald-100">Annual Day Program · {year}</p></div><div className="space-y-5 p-5">{programNames.map((name, tableIndex) => <div key={tableIndex}><p className="mb-2 text-sm font-bold">Program name: <span className="font-normal">{name || '____________________________'}</span></p><div className="grid grid-cols-[minmax(100px,18%)_1fr] text-sm">{['Serial number', "Participant's name"].map(heading => <div key={heading} className="border bg-emerald-700 p-3 font-bold text-white">{heading}</div>)}{Array.from({ length: 10 }, (_, index) => <div className="min-h-12 border" key={index}></div>)}</div></div>)}<div className="flex justify-between gap-4 px-2 pt-10 text-sm font-bold sm:px-10"><span className="w-52 border-t border-slate-700 pt-2 text-center">YDM President signature</span><span className="w-52 border-t border-slate-700 pt-2 text-center">Pastor signature</span></div></div></div>
+      <p className="mt-3 text-xs text-slate-500">The single-page PDF has one five-row table for each program name.</p>
       <button type="button" onClick={() => void downloadBlank()} disabled={busy} className="primary-btn mt-5"><Download size={17} /> Download five-table PDF</button>
     </section>
     <section className="soft-card">
