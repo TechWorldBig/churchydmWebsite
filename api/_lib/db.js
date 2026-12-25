@@ -58,6 +58,8 @@ export async function ensureSchema() {
     await sql`ALTER TABLE weekly_programs ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ`
     await sql`CREATE TABLE IF NOT EXISTS annual_programs (id TEXT PRIMARY KEY, year TEXT NOT NULL, program_date TEXT NOT NULL, theme TEXT NOT NULL, rows JSONB NOT NULL, archived_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`
     await sql`ALTER TABLE annual_programs ADD COLUMN IF NOT EXISTS theme_verse TEXT NOT NULL DEFAULT ''`
+    await sql`CREATE TABLE IF NOT EXISTS audience_participant_sheets (id TEXT PRIMARY KEY, year TEXT NOT NULL, program_name TEXT NOT NULL, event_date TEXT NOT NULL, image_url TEXT NOT NULL, archived_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`
+    await sql`CREATE INDEX IF NOT EXISTS audience_participant_sheets_year_date_idx ON audience_participant_sheets (year DESC, event_date DESC, archived_at DESC)`
     await sql`CREATE TABLE IF NOT EXISTS prizes (id TEXT PRIMARY KEY, member_id TEXT NOT NULL, member_name TEXT NOT NULL, category TEXT NOT NULL, prize_name TEXT NOT NULL, place TEXT NOT NULL DEFAULT '', prize_date TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`
     await sql`CREATE INDEX IF NOT EXISTS prizes_date_created_idx ON prizes (prize_date DESC, created_at DESC)`
     await sql`

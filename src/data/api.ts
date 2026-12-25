@@ -1,4 +1,4 @@
-import { AnnualProgram, AttendanceRecord, GalleryPhoto, Member, Prize, ProgramPoint, WeeklyProgram } from './memberStore'
+import { AnnualProgram, AttendanceRecord, AudienceParticipantSheet, GalleryPhoto, Member, Prize, ProgramPoint, WeeklyProgram } from './memberStore'
 
 export type AuditLog = {
   id: string
@@ -92,6 +92,9 @@ export const deleteWeeklyProgram = (id: string) => request<{ ok: boolean }>('/ap
 export const getAnnualPrograms = () => request<AnnualProgram[]>('/api/year-archive?annualPrograms=1')
 export const archiveAnnualProgram = (program: AnnualProgram) => request<{ ok: boolean }>('/api/year-archive', { method: 'POST', body: JSON.stringify({ annualProgram: program }) })
 export const deleteAnnualProgram = (id: string) => request<{ ok: boolean }>('/api/year-archive', { method: 'DELETE', body: JSON.stringify({ id }) })
+export const getAudienceParticipantSheets = () => request<AudienceParticipantSheet[]>('/api/audience-participants')
+export const archiveAudienceParticipantSheet = (sheet: Omit<AudienceParticipantSheet, 'imageUrl' | 'archivedAt'> & { image: string }) => request<{ ok: boolean; sheet: AudienceParticipantSheet }>('/api/audience-participants', { method: 'POST', body: JSON.stringify(sheet) })
+export const deleteAudienceParticipantSheet = (id: string) => request<{ ok: boolean }>('/api/audience-participants', { method: 'DELETE', body: JSON.stringify({ id }) })
 export const getPrizes = () => request<Prize[]>('/api/year-archive?prizes=1')
 export const createPrize = (prize: Prize) => request<{ ok: boolean }>('/api/year-archive', { method: 'POST', body: JSON.stringify({ prize }) })
 export const updatePrize = (prize: Prize) => request<{ ok: boolean }>('/api/year-archive', { method: 'PUT', body: JSON.stringify({ prize }) })
