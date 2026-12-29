@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Archive, Award, CalendarDays, ClipboardList, Download, RefreshCw, Trash2, Users } from 'lucide-react'
-import { deleteAnnualProgram, getAnnualPrograms, getYearArchives } from '../data/api'
+import { Archive, Award, CalendarDays, ClipboardList, Download, Eye, RefreshCw, Trash2, Users } from 'lucide-react'
+import { deleteAnnualProgram, deleteAudienceParticipantSheet, getAnnualPrograms, getAudienceParticipantSheets, getYearArchives } from '../data/api'
 import { downloadHtmlPdf } from '../data/pdf'
 import { officialLetterheadCss, officialLetterheadHtml } from '../data/reportHeader'
 import { annualProgramHtml } from '../data/annualProgramPdf'
 import archiveArtwork from '../assets/admin-year-archive.avif'
-import type { AnnualProgram, AttendanceRecord, Member, Prize, ProgramPoint, WeeklyProgram } from '../data/memberStore'
+import type { AnnualProgram, AttendanceRecord, AudienceParticipantSheet, Member, Prize, ProgramPoint, WeeklyProgram } from '../data/memberStore'
 import { currentYearDateBounds } from '../data/dateBounds'
 
 const yearFrom = (value: string) => value.slice(0, 4)
@@ -19,6 +19,7 @@ export default function AdminYearArchive() {
   const [weekly, setWeekly] = useState<WeeklyProgram[]>([])
   const [prizes, setPrizes] = useState<Prize[]>([])
   const [annualPrograms, setAnnualPrograms] = useState<AnnualProgram[]>([])
+  const [audienceSheets, setAudienceSheets] = useState<AudienceParticipantSheet[]>([])
   const [selectedYear, setSelectedYear] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -31,7 +32,7 @@ export default function AdminYearArchive() {
     setLoading(true)
     setError('')
     try {
-      const [archives, savedAnnualPrograms] = await Promise.all([getYearArchives(), getAnnualPrograms()])
+      const [archives, savedAnnualPrograms, savedAudienceSheets] = await Promise.all([getYearArchives(), getAnnualPrograms(), getAudienceParticipantSheets()])
       const savedAttendance = archives.flatMap(item => item.payload.attendance || [])
       const savedPoints = archives.flatMap(item => item.payload.points || [])
       const savedMembers = archives.flatMap(item => item.payload.members || [])
@@ -43,6 +44,7 @@ export default function AdminYearArchive() {
       setWeekly(savedWeekly)
       setPrizes(savedPrizes)
       setAnnualPrograms(savedAnnualPrograms)
+      setAudienceSheets(savedAudienceSheets)
     } catch {
       setError('Could not load the year archive. Please refresh and try again.')
     } finally {
@@ -52,9 +54,9 @@ export default function AdminYearArchive() {
 
   useEffect(() => { void load() }, [])
 
-  const years = useMemo(() => [...new Set([...attendance.map(item => yearFrom(item.date)), ...points.map(item => yearFrom(item.date)), ...members.map(item => item.activeYear || ''), ...weekly.map(item => yearFrom(item.date)), ...prizes.map(item => yearFrom(item.date)), ...annualPrograms.map(item => item.year)])]
-    .filter(year => /^\d{4}$/u.test(year) && (year < currentYear || annualPrograms.some(item => item.year === year)))
-    .sort((left, right) => right.localeCompare(left)), [annualPrograms, attendance, currentYear, members, points, prizes, weekly])
+  const years = useMemo(() => [...new Set([...attendance.map(item => yearFrom(item.date)), ...points.map(item => yearFrom(item.date)), ...members.map(item => item.activeYear || ''), ...weekly.map(item => yearFrom(item.date)), ...prizes.map(item => yearFrom(item.date)), ...annualPrograms.map(item => item.year), ...audienceSheets.map(item => item.year)])]
+    .filter(year => /^\d{4}$/u.test(year) && (year < currentYear || annualPrograms.some(item => item.year === year) || audienceSheets.some(item => item.year === year)))
+    .sort((left, right) => right.localeCompare(left)), [annualPrograms, attendance, audienceSheets, currentYear, members, points, prizes, weekly])
 
   useEffect(() => {
     setSelectedYear(current => years.includes(current) ? current : (years[0] || ''))
@@ -66,6 +68,7 @@ export default function AdminYearArchive() {
   const yearWeekly = useMemo(() => weekly.filter(item => yearFrom(item.date) === selectedYear).sort((left, right) => right.date.localeCompare(left.date) || left.serialNo - right.serialNo), [selectedYear, weekly])
   const yearPrizes = useMemo(() => prizes.filter(item => yearFrom(item.date) === selectedYear).sort((left, right) => right.date.localeCompare(left.date) || left.memberName.localeCompare(right.memberName)), [prizes, selectedYear])
   const yearAnnualPrograms = useMemo(() => annualPrograms.filter(item => item.year === selectedYear), [annualPrograms, selectedYear])
+  const yearAudienceSheets = useMemo(() => audienceSheets.filter(item => item.year === selectedYear), [audienceSheets, selectedYear])
   const present = yearAttendance.filter(item => item.present).length
   const absent = yearAttendance.length - present
 
@@ -103,6 +106,20 @@ export default function AdminYearArchive() {
     }
   }
 
+  const removeAudienceSheet = async (sheet: AudienceParticipantSheet) => {
+    if (!window.confirm(`Delete the archived sheet for “${sheet.programName}”? This also removes its image from the bucket.`)) return
+    setDeletingId(sheet.id)
+    setDeleteError('')
+    try {
+      await deleteAudienceParticipantSheet(sheet.id)
+      setAudienceSheets(current => current.filter(item => item.id !== sheet.id))
+    } catch {
+      setDeleteError('The archived sheet could not be deleted. Please try again.')
+    } finally {
+      setDeletingId('')
+    }
+  }
+
   return <section className="mt-6 rounded-3xl border border-emerald-100 bg-white p-5 shadow-[0_18px_45px_rgba(7,31,25,.08)] sm:p-7">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-center gap-3"><span className="admin-section-art"><img src={archiveArtwork} alt="" /></span><div><p className="eyebrow">Protected history</p><h2 className="text-xl font-black text-slate-900">Year archive</h2><p className="mt-1 max-w-2xl text-sm text-slate-500">Each completed year remains here as a lasting record of the ministry&apos;s journey. Every January in India time, members, attendance, program points, weekly programs, and prizes from the completed year move here as read-only records.</p></div></div>
@@ -120,6 +137,7 @@ export default function AdminYearArchive() {
       <ArchiveTable title="Weekly programs" empty="No weekly programs were saved for this year." count={yearWeekly.length}><table className="w-full min-w-[680px] text-left text-sm"><thead><tr><th>Date</th><th>Sl.No</th><th>Program</th><th>Member</th></tr></thead><tbody>{yearWeekly.map(item => <tr key={item.id}><td>{item.date}</td><td className="font-bold">{item.serialNo}</td><td>{item.programName}</td><td>{item.memberName}</td></tr>)}</tbody></table></ArchiveTable>
       <ArchiveTable title="Prizes" empty="No prizes were saved for this year." count={yearPrizes.length}><table className="w-full min-w-[760px] text-left text-sm"><thead><tr><th>Recipient</th><th>Category</th><th>Prize</th><th>Place</th><th>Date</th><th>Note</th></tr></thead><tbody>{yearPrizes.map(item => <tr key={item.id}><td className="font-bold">{item.memberName}</td><td>{item.category}</td><td>{item.prizeName}</td><td>{item.place || '—'}</td><td>{item.date}</td><td>{item.note || '—'}</td></tr>)}</tbody></table></ArchiveTable>
       <ArchiveTable title="Annual program PDFs" empty="No annual program PDF was moved to this year archive." count={yearAnnualPrograms.length}><table className="w-full min-w-[860px] text-left text-sm"><thead><tr><th>Date</th><th>Theme</th><th>Theme verse</th><th>Programs</th><th className="text-right">Actions</th></tr></thead><tbody>{yearAnnualPrograms.map(item => <tr key={item.id}><td>{item.date}</td><td className="font-bold">{item.theme}</td><td className="max-w-xs text-slate-600">{item.themeVerse || 'Not recorded'}</td><td>{item.rows.length}</td><td><div className="flex justify-end gap-2"><button type="button" onClick={() => void downloadHtmlPdf(annualProgramHtml(item), `ydm-annual-program-${item.year}.pdf`, 'a4', '.page')} className="primary-btn"><Download size={16} /> Download PDF</button><button type="button" onClick={() => void removeAnnualProgram(item)} disabled={Boolean(deletingId)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"><Trash2 size={16} /> {deletingId === item.id ? 'Deleting…' : 'Delete'}</button></div></td></tr>)}</tbody></table></ArchiveTable>
+      <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200"><div className="border-b border-slate-100 bg-slate-50 px-5 py-3 font-black">Completed-sheet archive</div>{yearAudienceSheets.length === 0 ? <p className="p-5 text-sm text-slate-500">No completed participant sheets were archived for this year.</p> : <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">{yearAudienceSheets.map(sheet => <article key={sheet.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"><img src={sheet.imageUrl} alt={`Completed participant sheet for ${sheet.programName}`} className="h-44 w-full bg-white object-contain" /><div className="p-4"><h4 className="font-black">{sheet.programName}</h4><p className="mt-1 text-xs text-slate-500">{sheet.eventDate}</p><div className="mt-3 flex flex-wrap gap-2"><a href={sheet.imageUrl} target="_blank" rel="noreferrer" className="secondary-dark-btn"><Eye size={16} /> View</a><button type="button" onClick={() => void removeAudienceSheet(sheet)} disabled={Boolean(deletingId)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-bold text-rose-700 disabled:cursor-not-allowed disabled:opacity-60"><Trash2 size={16} /> {deletingId === sheet.id ? 'Deleting…' : 'Delete'}</button></div></div></article>)}</div>}</div>
     </>}
   </section>
 }

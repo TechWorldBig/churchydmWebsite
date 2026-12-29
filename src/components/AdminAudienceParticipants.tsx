@@ -1,9 +1,8 @@
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { Archive, Download, Eye, FileUp, Trash2 } from 'lucide-react'
-import { archiveAudienceParticipantSheet, deleteAudienceParticipantSheet, getAudienceParticipantSheets } from '../data/api'
+import { ChangeEvent, useRef, useState } from 'react'
+import { Archive, Download, FileUp } from 'lucide-react'
+import { archiveAudienceParticipantSheet } from '../data/api'
 import { audienceParticipantsHtml } from '../data/audienceParticipantsPdf'
 import { downloadHtmlPdf } from '../data/pdf'
-import type { AudienceParticipantSheet } from '../data/memberStore'
 import { currentYearDateBounds, todayDate } from '../data/dateBounds'
 
 const readImage = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file) })
@@ -16,17 +15,11 @@ export default function AdminAudienceParticipants() {
   const [moveToArchive, setMoveToArchive] = useState(false)
   const [image, setImage] = useState('')
   const [imageName, setImageName] = useState('')
-  const [sheets, setSheets] = useState<AudienceParticipantSheet[]>([])
   const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const year = eventDate.slice(0, 4)
   const updateProgramName = (index: number, value: string) => setProgramNames(current => current.map((name, position) => position === index ? value : name))
-  const groupedSheets = useMemo(() => [...sheets.reduce((groups, sheet) => { const items = groups.get(sheet.year) || []; items.push(sheet); groups.set(sheet.year, items); return groups }, new Map<string, AudienceParticipantSheet[]>())].sort(([left], [right]) => right.localeCompare(left)), [sheets])
-
-  const load = () => { setLoading(true); return getAudienceParticipantSheets().then(setSheets).catch(() => setMessage('Archived sheets could not be loaded. Please refresh and try again.')).finally(() => setLoading(false)) }
-  useEffect(() => { void load() }, [])
 
   const chooseImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -54,18 +47,10 @@ export default function AdminAudienceParticipants() {
     const sheetDate = eventDate.startsWith(`${cleanYear}-`) ? eventDate : `${cleanYear}-01-01`
     setBusy(true); setMessage('')
     try {
-      const result = await archiveAudienceParticipantSheet({ id: crypto.randomUUID(), year: cleanYear, programName: sheetProgramName, eventDate: sheetDate, image })
-      setSheets(current => [result.sheet, ...current]); setImage(''); setImageName(''); setMoveToArchive(false); if (inputRef.current) inputRef.current.value = ''
-      setMessage(`Completed sheet uploaded to the ${cleanYear} archive.`)
+      await archiveAudienceParticipantSheet({ id: crypto.randomUUID(), year: cleanYear, programName: sheetProgramName, eventDate: sheetDate, image })
+      setImage(''); setImageName(''); setMoveToArchive(false); if (inputRef.current) inputRef.current.value = ''
+      setMessage(`Completed sheet moved to the ${cleanYear} Year Archive.`)
     } catch { setMessage('The completed sheet could not be uploaded. Please try again.') }
-    finally { setBusy(false) }
-  }
-
-  const remove = async (sheet: AudienceParticipantSheet) => {
-    if (!window.confirm(`Delete the archived sheet for “${sheet.programName}”? This also removes its image from the bucket.`)) return
-    setBusy(true); setMessage('')
-    try { await deleteAudienceParticipantSheet(sheet.id); setSheets(current => current.filter(item => item.id !== sheet.id)); setMessage('Archived sheet deleted.') }
-    catch { setMessage('The archived sheet could not be deleted. Please try again.') }
     finally { setBusy(false) }
   }
 
@@ -79,7 +64,7 @@ export default function AdminAudienceParticipants() {
       <button type="button" onClick={() => void downloadBlank()} disabled={busy} className="primary-btn mt-5"><Download size={17} /> Download five-table PDF</button>
     </section>
     <section className="soft-card">
-      <div className="flex items-start gap-3"><span className="icon-box"><FileUp size={20} /></span><div><h2 className="text-xl font-black">Upload completed sheet</h2><p className="mt-1 text-sm text-slate-500">Images are stored in the connected bucket and listed below by year.</p></div></div>
+      <div className="flex items-start gap-3"><span className="icon-box"><FileUp size={20} /></span><div><h2 className="text-xl font-black">Upload completed sheet</h2><p className="mt-1 text-sm text-slate-500">Images are stored in the connected bucket and appear in Year Archive by year.</p></div></div>
       <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_160px]">
         <label className="field-label">Completed sheet image<input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => void chooseImage(event)} className="field file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-800" /></label>
         <label className="field-label">Year<input type="text" inputMode="numeric" maxLength={4} value={uploadYear} onChange={event => setUploadYear(event.target.value.replace(/\D/g, ''))} className="field" placeholder="2026" /></label>
@@ -89,6 +74,5 @@ export default function AdminAudienceParticipants() {
       <div><button type="button" onClick={() => void upload()} disabled={busy || !image} className="primary-btn mt-4"><Archive size={17} /> {busy ? 'Working…' : 'Upload to archive'}</button></div>
       {message && <p role="status" className={`mt-4 text-sm font-semibold ${isError ? 'text-rose-700' : 'text-emerald-700'}`}>{message}</p>}
     </section>
-    <section className="soft-card"><div><p className="eyebrow">Protected records</p><h2 className="mt-1 text-xl font-black">Completed-sheet archive</h2></div>{loading ? <p role="status" className="mt-5 text-sm text-slate-500">Loading archived sheets…</p> : groupedSheets.length === 0 ? <p className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">No completed participant sheets have been uploaded yet.</p> : <div className="mt-5 grid gap-5">{groupedSheets.map(([archiveYear, items]) => <div key={archiveYear}><h3 className="mb-3 text-lg font-black text-emerald-900">{archiveYear} archive</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(sheet => <article key={sheet.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"><img src={sheet.imageUrl} alt={`Completed participant sheet for ${sheet.programName}`} className="h-44 w-full bg-white object-contain" /><div className="p-4"><h4 className="font-black">{sheet.programName}</h4><p className="mt-1 text-xs text-slate-500">{sheet.eventDate}</p><div className="mt-3 flex flex-wrap gap-2"><a href={sheet.imageUrl} target="_blank" rel="noreferrer" className="secondary-dark-btn"><Eye size={16} /> View</a><button type="button" onClick={() => void remove(sheet)} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-bold text-rose-700"><Trash2 size={16} /> Delete</button></div></div></article>)}</div></div>)}</div>}</section>
   </div>
 }
