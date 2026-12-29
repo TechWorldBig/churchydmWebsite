@@ -12,6 +12,8 @@ export default function AdminAudienceParticipants() {
   const bounds = currentYearDateBounds()
   const [programNames, setProgramNames] = useState(() => Array(5).fill('') as string[])
   const [eventDate, setEventDate] = useState(todayDate())
+  const [uploadYear, setUploadYear] = useState(() => String(new Date().getFullYear()))
+  const [moveToArchive, setMoveToArchive] = useState(false)
   const [image, setImage] = useState('')
   const [imageName, setImageName] = useState('')
   const [sheets, setSheets] = useState<AudienceParticipantSheet[]>([])
@@ -42,12 +44,19 @@ export default function AdminAudienceParticipants() {
   }
 
   const upload = async () => {
-    if (programNames.some(name => !name.trim()) || !eventDate || !image) { setMessage('Enter all five program names and the event date, then choose the completed sheet image.'); return }
+    const cleanYear = uploadYear.trim()
+    if (!image) { setMessage('Choose the completed sheet image.'); return }
+    if (!/^\d{4}$/.test(cleanYear)) { setMessage('Enter a valid 4-digit year.'); return }
+    if (!moveToArchive) { setMessage('Tick Move to archive before uploading.'); return }
+    const enteredPrograms = programNames.map(name => name.trim()).filter(Boolean)
+    const fileLabel = imageName.replace(/\.[^.]+$/, '').trim() || `Completed Sheet ${cleanYear}`
+    const sheetProgramName = (enteredPrograms.length ? enteredPrograms.join(' · ') : fileLabel).slice(0, 200)
+    const sheetDate = eventDate.startsWith(`${cleanYear}-`) ? eventDate : `${cleanYear}-01-01`
     setBusy(true); setMessage('')
     try {
-      const result = await archiveAudienceParticipantSheet({ id: crypto.randomUUID(), year, programName: programNames.map(name => name.trim()).join(' · ').slice(0, 200), eventDate, image })
-      setSheets(current => [result.sheet, ...current]); setImage(''); setImageName(''); if (inputRef.current) inputRef.current.value = ''
-      setMessage(`Completed sheet uploaded to the ${year} archive.`)
+      const result = await archiveAudienceParticipantSheet({ id: crypto.randomUUID(), year: cleanYear, programName: sheetProgramName, eventDate: sheetDate, image })
+      setSheets(current => [result.sheet, ...current]); setImage(''); setImageName(''); setMoveToArchive(false); if (inputRef.current) inputRef.current.value = ''
+      setMessage(`Completed sheet uploaded to the ${cleanYear} archive.`)
     } catch { setMessage('The completed sheet could not be uploaded. Please try again.') }
     finally { setBusy(false) }
   }
@@ -60,7 +69,7 @@ export default function AdminAudienceParticipants() {
     finally { setBusy(false) }
   }
 
-  const isError = message.includes('could not') || message.startsWith('Enter') || message.startsWith('Choose')
+  const isError = message.includes('could not') || message.startsWith('Enter') || message.startsWith('Choose') || message.startsWith('Tick')
   return <div className="grid gap-6">
     <section className="soft-card mt-6">
       <div><p className="eyebrow">Annual Day register</p><h2 className="mt-1 text-2xl font-black">Audience program participants</h2><p className="mt-1 max-w-2xl text-sm text-slate-500">Download five branded tables, each with five blank rows. After the event, photograph or scan the completed sheets and upload each image to the archive.</p></div>
@@ -71,8 +80,13 @@ export default function AdminAudienceParticipants() {
     </section>
     <section className="soft-card">
       <div className="flex items-start gap-3"><span className="icon-box"><FileUp size={20} /></span><div><h2 className="text-xl font-black">Upload completed sheet</h2><p className="mt-1 text-sm text-slate-500">Images are stored in the connected bucket and listed below by year.</p></div></div>
-      <label className="field-label mt-5">Completed sheet image<input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => void chooseImage(event)} className="field file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-800" /></label>{imageName && <p className="mt-2 text-xs font-semibold text-emerald-700">Ready to upload: {imageName}</p>}
-      <button type="button" onClick={() => void upload()} disabled={busy || !image} className="primary-btn mt-5"><Archive size={17} /> {busy ? 'Working…' : 'Upload to archive'}</button>
+      <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_160px]">
+        <label className="field-label">Completed sheet image<input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => void chooseImage(event)} className="field file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-800" /></label>
+        <label className="field-label">Year<input type="text" inputMode="numeric" maxLength={4} value={uploadYear} onChange={event => setUploadYear(event.target.value.replace(/\D/g, ''))} className="field" placeholder="2026" /></label>
+      </div>
+      {imageName && <p className="mt-2 text-xs font-semibold text-emerald-700">Ready to upload: {imageName}</p>}
+      <label className="mt-4 inline-flex cursor-pointer items-center gap-2.5 text-sm font-bold text-slate-700"><input type="checkbox" checked={moveToArchive} onChange={event => setMoveToArchive(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600" /> Move to archive</label>
+      <div><button type="button" onClick={() => void upload()} disabled={busy || !image} className="primary-btn mt-4"><Archive size={17} /> {busy ? 'Working…' : 'Upload to archive'}</button></div>
       {message && <p role="status" className={`mt-4 text-sm font-semibold ${isError ? 'text-rose-700' : 'text-emerald-700'}`}>{message}</p>}
     </section>
     <section className="soft-card"><div><p className="eyebrow">Protected records</p><h2 className="mt-1 text-xl font-black">Completed-sheet archive</h2></div>{loading ? <p role="status" className="mt-5 text-sm text-slate-500">Loading archived sheets…</p> : groupedSheets.length === 0 ? <p className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-500">No completed participant sheets have been uploaded yet.</p> : <div className="mt-5 grid gap-5">{groupedSheets.map(([archiveYear, items]) => <div key={archiveYear}><h3 className="mb-3 text-lg font-black text-emerald-900">{archiveYear} archive</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(sheet => <article key={sheet.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"><img src={sheet.imageUrl} alt={`Completed participant sheet for ${sheet.programName}`} className="h-44 w-full bg-white object-contain" /><div className="p-4"><h4 className="font-black">{sheet.programName}</h4><p className="mt-1 text-xs text-slate-500">{sheet.eventDate}</p><div className="mt-3 flex flex-wrap gap-2"><a href={sheet.imageUrl} target="_blank" rel="noreferrer" className="secondary-dark-btn"><Eye size={16} /> View</a><button type="button" onClick={() => void remove(sheet)} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-sm font-bold text-rose-700"><Trash2 size={16} /> Delete</button></div></div></article>)}</div></div>)}</div>}</section>
