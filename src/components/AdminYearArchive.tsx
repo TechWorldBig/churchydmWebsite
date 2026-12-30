@@ -4,8 +4,9 @@ import { Archive, Award, CalendarDays, ClipboardList, Download, Eye, FileText, R
 import { deleteAnnualProgram, deleteAudienceParticipantSheet, getAnnualPrograms, getAudienceParticipantSheets, getYearArchives } from '../data/api'
 import { getCertificateAwards, type CertificateAward } from '../data/certificates'
 import { downloadHtmlJpg, downloadHtmlPdf } from '../data/pdf'
-import { officialLetterheadCss, officialLetterheadHtml, waitAndPrintPopup } from '../data/reportHeader'
+import { waitAndPrintPopup } from '../data/reportHeader'
 import { annualProgramHtml } from '../data/annualProgramPdf'
+import { buildYearArchivePdfHtml } from '../data/yearArchivePdf'
 import { certificateDocument } from './AdminCertificates'
 import { memberDetailsReportHtml } from './AdminMemberExport'
 import { buildPrizeListPdfHtml } from './AdminPrizes'
@@ -15,7 +16,6 @@ import type { AnnualProgram, AttendanceRecord, AudienceParticipantSheet, Member,
 import { currentYearDateBounds } from '../data/dateBounds'
 
 const yearFrom = (value: string) => value.slice(0, 4)
-const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character)
 
 export default function AdminYearArchive() {
   const currentYear = currentYearDateBounds().min.slice(0, 4)
@@ -84,14 +84,16 @@ export default function AdminYearArchive() {
     if (!selectedYear || downloading) return
     setDownloading(true)
     setDownloadError('')
-    const memberRows = yearMembers.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.role)}</td><td>${escapeHtml(item.seniority || '—')}</td><td>${escapeHtml(item.email || '—')}</td><td>${escapeHtml(item.phone || '—')}</td></tr>`).join('') || '<tr><td colspan="5">No members saved.</td></tr>'
-    const attendanceRows = yearAttendance.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.date)}</td><td>${item.present ? 'Present' : 'Absent'}</td><td>${escapeHtml(item.note || '—')}</td></tr>`).join('') || '<tr><td colspan="4">No attendance records saved.</td></tr>'
-    const pointRows = yearPoints.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.seniority || '—')}</td><td>${escapeHtml(item.program)}</td><td>${escapeHtml(item.date)}</td><td>${item.questionsAnswered}/5</td></tr>`).join('') || '<tr><td colspan="5">No program points saved.</td></tr>'
-    const weeklyRows = yearWeekly.map(item => `<tr><td>${escapeHtml(item.date)}</td><td>${item.serialNo}</td><td>${escapeHtml(item.programName)}</td><td>${escapeHtml(item.memberName)}</td></tr>`).join('') || '<tr><td colspan="4">No weekly programs saved.</td></tr>'
-    const prizeRows = yearPrizes.map(item => `<tr><td>${escapeHtml(item.memberName)}</td><td>${escapeHtml(item.category)}</td><td>${escapeHtml(item.prizeName)}</td><td>${escapeHtml(item.place || '—')}</td><td>${escapeHtml(item.date)}</td></tr>`).join('') || '<tr><td colspan="5">No prizes saved.</td></tr>'
-    const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172b24;margin:0}.page{border:2px solid #0b5b49;padding:24px;background:#fff}${officialLetterheadCss}.sub{color:#526c62;font-size:11px;text-align:center;margin:0 0 12px}.summary{width:100%;border-collapse:collapse;margin:14px 0}.summary td{border:1px solid #c7dfd4;background:#edf7f1;padding:8px 4px;text-align:center}.summary b{display:block;font-size:18px;color:#071f19}.summary span{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;color:#526c62}h2{font-size:14px;color:#087f5b;margin:18px 0 6px;border-bottom:1px solid #d8e6df;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#071f19;color:#fff;text-align:left;padding:6px}td{border-bottom:1px solid #dce8e1;padding:6px;vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}footer{margin-top:18px;border-top:1px solid #c7dfd4;padding-top:8px;color:#526c62;font-size:9px;text-align:center}</style></head><body><main class="page">${officialLetterheadHtml(`Year Archive · ${selectedYear}`, selectedYear)}<div class="sub">Read-only annual member, attendance, program and prize record</div><table class="summary"><tr><td><b>${yearMembers.length}</b><span>Members</span></td><td><b>${present}</b><span>Present</span></td><td><b>${absent}</b><span>Absent</span></td><td><b>${yearPoints.length}</b><span>Program points</span></td><td><b>${yearWeekly.length}</b><span>Weekly programs</span></td><td><b>${yearPrizes.length}</b><span>Prizes</span></td></tr></table><h2>Members</h2><table><thead><tr><th>Name</th><th>Role</th><th>Seniority</th><th>Email</th><th>Phone</th></tr></thead><tbody>${memberRows}</tbody></table><h2>Attendance</h2><table><thead><tr><th>Member</th><th>Date</th><th>Status</th><th>Note</th></tr></thead><tbody>${attendanceRows}</tbody></table><h2>Program points</h2><table><thead><tr><th>Member</th><th>Seniority</th><th>Program</th><th>Date</th><th>Answered</th></tr></thead><tbody>${pointRows}</tbody></table><h2>Weekly programs</h2><table><thead><tr><th>Date</th><th>Sl.No</th><th>Program</th><th>Member</th></tr></thead><tbody>${weeklyRows}</tbody></table><h2>Prizes</h2><table><thead><tr><th>Recipient</th><th>Category</th><th>Prize</th><th>Place</th><th>Date</th></tr></thead><tbody>${prizeRows}</tbody></table><footer>Generated from the protected YDM year archive</footer></main></body></html>`
     try {
-      await downloadHtmlPdf(html, `ydm-year-archive-${selectedYear}.pdf`)
+      const html = buildYearArchivePdfHtml({
+        year: selectedYear,
+        members: yearMembers,
+        attendance: yearAttendance,
+        points: yearPoints,
+        weekly: yearWeekly,
+        prizes: yearPrizes,
+      })
+      await downloadHtmlPdf(html, `ydm-year-archive-${selectedYear}.pdf`, 'a4', '.page')
     } catch {
       setDownloadError('The archive PDF could not be created. Please try again.')
     } finally {
