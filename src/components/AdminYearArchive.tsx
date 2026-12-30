@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Archive, Award, CalendarDays, ClipboardList, Download, Eye, RefreshCw, Trash2, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Archive, Award, CalendarDays, ClipboardList, Download, Eye, FileText, RefreshCw, Trash2, Trophy, Users } from 'lucide-react'
 import { deleteAnnualProgram, deleteAudienceParticipantSheet, getAnnualPrograms, getAudienceParticipantSheets, getYearArchives } from '../data/api'
-import { downloadHtmlPdf } from '../data/pdf'
-import { officialLetterheadCss, officialLetterheadHtml } from '../data/reportHeader'
+import { getCertificateAwards, type CertificateAward } from '../data/certificates'
+import { downloadHtmlJpg, downloadHtmlPdf } from '../data/pdf'
+import { officialLetterheadCss, officialLetterheadHtml, waitAndPrintPopup } from '../data/reportHeader'
 import { annualProgramHtml } from '../data/annualProgramPdf'
+import { certificateDocument } from './AdminCertificates'
+import { memberDetailsReportHtml } from './AdminMemberExport'
+import { buildPrizeListPdfHtml } from './AdminPrizes'
+import { attendanceReport, finalizePrintableReport, programReport } from './AdminReports'
 import archiveArtwork from '../assets/admin-year-archive.avif'
 import type { AnnualProgram, AttendanceRecord, AudienceParticipantSheet, Member, Prize, ProgramPoint, WeeklyProgram } from '../data/memberStore'
 import { currentYearDateBounds } from '../data/dateBounds'
@@ -24,6 +30,7 @@ export default function AdminYearArchive() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [downloading, setDownloading] = useState(false)
+  const [downloadingKey, setDownloadingKey] = useState('')
   const [downloadError, setDownloadError] = useState('')
   const [deletingId, setDeletingId] = useState('')
   const [deleteError, setDeleteError] = useState('')
@@ -69,6 +76,7 @@ export default function AdminYearArchive() {
   const yearPrizes = useMemo(() => prizes.filter(item => yearFrom(item.date) === selectedYear).sort((left, right) => right.date.localeCompare(left.date) || left.memberName.localeCompare(right.memberName)), [prizes, selectedYear])
   const yearAnnualPrograms = useMemo(() => annualPrograms.filter(item => item.year === selectedYear), [annualPrograms, selectedYear])
   const yearAudienceSheets = useMemo(() => audienceSheets.filter(item => item.year === selectedYear), [audienceSheets, selectedYear])
+  const yearCertificates = useMemo(() => selectedYear ? getCertificateAwards(yearMembers, yearAttendance, yearPoints, selectedYear) : [], [selectedYear, yearAttendance, yearMembers, yearPoints])
   const present = yearAttendance.filter(item => item.present).length
   const absent = yearAttendance.length - present
 
@@ -88,6 +96,55 @@ export default function AdminYearArchive() {
       setDownloadError('The archive PDF could not be created. Please try again.')
     } finally {
       setDownloading(false)
+    }
+  }
+
+  const downloadNamedReport = async (key: string, html: string, filename: string, options?: { selector?: string }) => {
+    if (downloadingKey) return
+    setDownloadingKey(key)
+    setDownloadError('')
+    try {
+      if (options?.selector) {
+        await downloadHtmlPdf(html, filename, 'a4', options.selector)
+      } else if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) {
+        await downloadHtmlPdf(html, filename)
+      } else {
+        const popup = window.open('', '_blank')
+        if (!popup) { setDownloadError('Allow pop-ups to create this PDF.'); return }
+        popup.document.open(); popup.document.write(html); popup.document.close()
+        waitAndPrintPopup(popup)
+      }
+    } catch {
+      setDownloadError('The archived PDF could not be created. Please try again.')
+    } finally {
+      setDownloadingKey('')
+    }
+  }
+
+  const downloadCertificatePdf = (award: CertificateAward) => {
+    setDownloadError('')
+    const name = `jsc-ydm-${award.kind}-certificate-${award.year}-${award.member.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`
+    if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) {
+      void downloadHtmlPdf(certificateDocument(award), name, 'a4-landscape', '.ydm-certificate').catch(() => setDownloadError('Certificate PDF download failed. Please try again.'))
+      return
+    }
+    const popup = window.open('', '_blank')
+    if (!popup) { setDownloadError('Allow pop-ups to create the certificate PDF.'); return }
+    popup.document.open(); popup.document.write(certificateDocument(award)); popup.document.close()
+    waitAndPrintPopup(popup)
+  }
+
+  const downloadCertificateJpg = async (award: CertificateAward) => {
+    if (downloadingKey) return
+    setDownloadingKey(`cert-jpg-${award.id}`)
+    setDownloadError('')
+    try {
+      const name = `jsc-ydm-${award.kind}-certificate-${award.year}-${award.member.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.jpg`
+      await downloadHtmlJpg(certificateDocument(award), name, { width: 1120, height: 792, selector: '.ydm-certificate', scale: 2, quality: 0.94 })
+    } catch {
+      setDownloadError('Certificate JPG download failed. Please try again.')
+    } finally {
+      setDownloadingKey('')
     }
   }
 
@@ -131,6 +188,21 @@ export default function AdminYearArchive() {
       {downloadError && <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">{downloadError}</p>}
       {deleteError && <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">{deleteError}</p>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"><Metric icon={<Users size={18} />} label="Archived members" value={yearMembers.length} /><Metric icon={<CalendarDays size={18} />} label="Attendance records" value={yearAttendance.length} /><Metric icon={<Users size={18} />} label="Present / absent" value={`${present} / ${absent}`} /><Metric icon={<ClipboardList size={18} />} label="Program points" value={yearPoints.length} /><Metric icon={<CalendarDays size={18} />} label="Weekly programs" value={yearWeekly.length} /><Metric icon={<Award size={18} />} label="Prizes" value={yearPrizes.length} /></div>
+      <div className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><p className="eyebrow">Archived PDFs &amp; reports</p><h3 className="mt-0.5 text-lg font-black text-slate-900">{selectedYear} printable documents</h3></div>
+          <p className="text-xs font-semibold text-slate-500">Generated from protected {selectedYear} archive records</p>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => void downloadNamedReport('prize-list', buildPrizeListPdfHtml(yearMembers, yearAttendance, yearPoints, selectedYear), `ydm-prize-list-${selectedYear}.pdf`, { selector: '.page' })} disabled={Boolean(downloadingKey) || !yearMembers.length} className="primary-btn disabled:cursor-not-allowed disabled:opacity-60"><Trophy size={16} /> {downloadingKey === 'prize-list' ? 'Preparing…' : 'Prize list PDF'}</button>
+          <button type="button" onClick={() => void downloadNamedReport('attendance-report', finalizePrintableReport(attendanceReport(yearMembers, yearAttendance, selectedYear)), `jsc-ydm-attendance-report-${selectedYear}.pdf`)} disabled={Boolean(downloadingKey) || !yearAttendance.length} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><FileText size={16} /> {downloadingKey === 'attendance-report' ? 'Preparing…' : 'Attendance report PDF'}</button>
+          <button type="button" onClick={() => void downloadNamedReport('program-report', finalizePrintableReport(programReport(yearPoints, selectedYear)), `jsc-ydm-program-points-report-${selectedYear}.pdf`)} disabled={Boolean(downloadingKey) || !yearPoints.length} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><ClipboardList size={16} /> {downloadingKey === 'program-report' ? 'Preparing…' : 'Program points PDF'}</button>
+          <button type="button" onClick={() => void downloadNamedReport('member-details', memberDetailsReportHtml(yearMembers, selectedYear), `jsc-ydm-member-details-${selectedYear}.pdf`)} disabled={Boolean(downloadingKey) || !yearMembers.length} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><Users size={16} /> {downloadingKey === 'member-details' ? 'Preparing…' : 'Member details PDF'}</button>
+          <Link to="/admin/yearly-report" className="secondary-dark-btn"><FileText size={16} /> Yearly report (EN / TA)</Link>
+          <Link to="/admin/annual-speeches" className="secondary-dark-btn"><FileText size={16} /> Speeches (EN / TA)</Link>
+        </div>
+      </div>
+      <ArchiveTable title={`Archived certificates (${yearCertificates.length})`} empty="No qualifying certificates were recorded for this year." count={yearCertificates.length}><table className="w-full min-w-[760px] text-left text-sm"><thead><tr><th>Recipient</th><th>Award</th><th>Category</th><th className="text-right">Downloads</th></tr></thead><tbody>{yearCertificates.map(award => <tr key={award.id}><td className="font-bold">{award.member.name}</td><td>{award.title}</td><td className="capitalize text-slate-600">{award.kind}</td><td><div className="flex justify-end gap-2"><button type="button" onClick={() => void downloadCertificateJpg(award)} disabled={Boolean(downloadingKey)} className="secondary-dark-btn disabled:cursor-not-allowed disabled:opacity-60"><Download size={15} /> {downloadingKey === `cert-jpg-${award.id}` ? 'Creating…' : 'JPG'}</button><button type="button" onClick={() => downloadCertificatePdf(award)} className="primary-btn"><Download size={15} /> PDF</button></div></td></tr>)}</tbody></table></ArchiveTable>
       <ArchiveTable title="Members" empty="No members were saved for this year." count={yearMembers.length}><table className="w-full min-w-[780px] text-left text-sm"><thead><tr><th>Member</th><th>Role</th><th>Seniority</th><th>Email</th><th>Phone</th></tr></thead><tbody>{yearMembers.map(item => <tr key={item.id}><td className="font-bold">{item.name}</td><td>{item.role}</td><td>{item.seniority || '—'}</td><td>{item.email || '—'}</td><td>{item.phone || '—'}</td></tr>)}</tbody></table></ArchiveTable>
       <ArchiveTable title="Attendance" empty="No attendance records were saved for this year." count={yearAttendance.length}><table className="w-full min-w-[620px] text-left text-sm"><thead><tr><th>Member</th><th>Date</th><th>Status</th><th>Note</th></tr></thead><tbody>{yearAttendance.map(item => <tr key={item.id}><td className="font-bold">{item.name}</td><td>{item.date}</td><td><span className={item.present ? 'text-emerald-700' : 'text-rose-700'}>{item.present ? 'Present' : 'Absent'}</span></td><td className="max-w-64 truncate">{item.note || '—'}</td></tr>)}</tbody></table></ArchiveTable>
       <ArchiveTable title="Program points" empty="No program points were saved for this year." count={yearPoints.length}><table className="w-full min-w-[780px] text-left text-sm"><thead><tr><th>Member</th><th>Seniority</th><th>Program</th><th>Date</th><th>Answered</th></tr></thead><tbody>{yearPoints.map(item => <tr key={item.id}><td className="font-bold">{item.name}</td><td>{item.seniority || '—'}</td><td>{item.program}</td><td>{item.date}</td><td>{item.questionsAnswered}/5</td></tr>)}</tbody></table></ArchiveTable>

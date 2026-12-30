@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Award, BookOpen, CalendarCheck2, Download, Music, RefreshCw, ShieldCheck, Smile, Trophy, Users } from 'lucide-react'
-import { getAttendance, getMembers, getProgramPoints } from '../data/api'
+import { getAttendance, getMembers, getProgramPoints, getYearArchives } from '../data/api'
 import { currentYearDateBounds } from '../data/dateBounds'
 import { getCertificateAwards } from '../data/certificates'
 import { ydmRoleCategories } from '../data/memberRoles'
@@ -571,6 +571,18 @@ table.page-footer td{border:0;padding:4px 0 2px;font-size:8.5px;color:#647870;le
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${PDF_STYLES}</style></head><body>${pagesHtml}</body></html>`
 }
 
+export function buildPrizeListPdfHtml(members: Member[], records: AttendanceRecord[], points: ProgramPoint[], year: string) {
+  const allRoles = getRoleEntries(members, records, year)
+  const roles = allRoles.filter(entry => entry.isPastor || entry.percentage === null || entry.percentage >= MIN_ACTIVE_ATTENDANCE_PCT)
+  const belowThreshold = allRoles
+    .filter(entry => !entry.isPastor && entry.percentage !== null && entry.percentage < MIN_ACTIVE_ATTENDANCE_PCT)
+    .sort((a, b) => (b.percentage ?? 0) - (a.percentage ?? 0) || a.name.localeCompare(b.name))
+  const { totalMeetings, winners: attendance } = getAttendanceWinners(members, records, year)
+  const programs = getProgramWinners(members, records, points, year)
+  const children = getChildrenEntries(members)
+  return buildPrizeListHtml({ year, roles, belowThreshold, attendance, totalMeetings, programs, children })
+}
+
 export default function AdminPrizes() {
   const currentYear = currentYearDateBounds().min.slice(0, 4)
   const [members, setMembers] = useState<Member[]>([])
@@ -586,10 +598,11 @@ export default function AdminPrizes() {
     setLoading(true)
     setError('')
     try {
-      const [savedMembers, savedRecords, savedPoints] = await Promise.all([getMembers(), getAttendance(), getProgramPoints()])
-      setMembers(savedMembers)
-      setRecords(savedRecords)
-      setPoints(savedPoints)
+      const [savedMembers, savedRecords, savedPoints, archives] = await Promise.all([getMembers(), getAttendance(), getProgramPoints(), getYearArchives().catch(() => [])])
+      const byId = <T extends { id: string }>(items: T[]) => [...new Map(items.map(item => [item.id, item])).values()]
+      setMembers(byId([...savedMembers, ...archives.flatMap(item => item.payload.members || [])]))
+      setRecords(byId([...savedRecords, ...archives.flatMap(item => item.payload.attendance || [])]))
+      setPoints(byId([...savedPoints, ...archives.flatMap(item => item.payload.points || [])]))
     } catch {
       setError('Could not load prize list data. Check the connection and try again.')
     } finally {

@@ -14,7 +14,7 @@ const printOrWord = (html: string, format: string, filename: string, setMessage:
   if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 600) { void downloadHtmlPdf(html, `${filename}.pdf`).catch(() => setMessage('PDF download failed. Please try again.')); return }
   const popup = window.open('', '_blank'); if (!popup) { setMessage('Please allow pop-ups to create the PDF.'); return }; popup.document.open(); popup.document.write(html); popup.document.close(); try { popup.history.replaceState(null, '', `/admin/reports/${filename}`) } catch { /* The print document still remains free of Blob URLs. */ } waitAndPrintPopup(popup)
 }
-const shell = (title: string, body: string) => `<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:12mm 10mm 16mm}body{font-family:Arial,sans-serif;padding:18px 20px 30px;color:#071f19;border:2px solid #0b5b49;margin:0}${officialLetterheadCss}header{text-align:center;margin-bottom:12px;position:relative}.generated-on{text-align:right;font-size:10px;color:#526c62;margin:0 0 8px}h1,h2{color:#087f5b}h1{border-bottom:2px solid #087f5b;padding-bottom:6px}h2{margin:18px 0 6px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#e8f5ef}.empty{color:#64748b;font-style:italic}.signatures{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;padding:10px 18px 0;background:#fff}.presidents{line-height:1.5;font-size:0}.presidents:before{content:'Signature\\A YDM President 1 -----------------\\A YDM President 2 -----------------';white-space:pre;font-size:12px}.pastor{text-align:right;min-width:170px}.signature-line{border-top:1px solid #071f19;margin-top:28px;padding-top:4px}@media print{.signatures{position:fixed}}</style></head><body><header>${officialLetterheadHtml(`${title} Report`, String(new Date().getFullYear()))}</header>${body}<footer class="signatures"><div class="presidents">YDM President 1<br>YDM President 2</div><div class="pastor"><div class="signature-line">Pastor Signature</div></div></footer></body></html>`
+const shell = (title: string, body: string, year = String(new Date().getFullYear())) => `<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{margin:12mm 10mm 16mm}body{font-family:Arial,sans-serif;padding:18px 20px 30px;color:#071f19;border:2px solid #0b5b49;margin:0}${officialLetterheadCss}header{text-align:center;margin-bottom:12px;position:relative}.generated-on{text-align:right;font-size:10px;color:#526c62;margin:0 0 8px}h1,h2{color:#087f5b}h1{border-bottom:2px solid #087f5b;padding-bottom:6px}h2{margin:18px 0 6px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#e8f5ef}.empty{color:#64748b;font-style:italic}.signatures{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;padding:10px 18px 0;background:#fff}.presidents{line-height:1.5;font-size:0}.presidents:before{content:'Signature\\A YDM President 1 -----------------\\A YDM President 2 -----------------';white-space:pre;font-size:12px}.pastor{text-align:right;min-width:170px}.signature-line{border-top:1px solid #071f19;margin-top:28px;padding-top:4px}@media print{.signatures{position:fixed}}</style></head><body><header>${officialLetterheadHtml(`${title} Report`, year)}</header>${body}<footer class="signatures"><div class="presidents">YDM President 1<br>YDM President 2</div><div class="pastor"><div class="signature-line">Pastor Signature</div></div></footer></body></html>`
 const groupLabel = (seniority: string, absent: number) => `${seniority} members · ${absent === 0 ? 'Present every day' : `${absent} day${absent === 1 ? '' : 's'} absent`}`
 const normalizeSeniority = (value: unknown) => String(value ?? '').trim().toLocaleLowerCase()
 const normalizeName = (value: unknown) => String(value ?? '').trim().toLocaleLowerCase().replace(/\s+/g, ' ')
@@ -22,7 +22,7 @@ const belongsToMember = (record: AttendanceRecord, member: Member) =>
   record.memberId === member.id || (!record.memberId && normalizeName(record.name) === normalizeName(member.name)) || normalizeName(record.name) === normalizeName(member.name)
 
 type AttendanceSummary = { member: Member; seniority: string; absent: number; percentage: number }
-export const attendanceReport = (members: Member[], records: AttendanceRecord[]) => {
+export const attendanceReport = (members: Member[], records: AttendanceRecord[], year?: string) => {
   const dailyAttendance = new Map<string, AttendanceRecord>()
   records.forEach(record => {
     const key = `${record.memberId || normalizeName(record.name)}-${record.date}`
@@ -72,10 +72,10 @@ export const attendanceReport = (members: Member[], records: AttendanceRecord[])
     })
   }).join('')
 
-  return shell('Attendance', sections || '<p class="empty">No members match the attendance report criteria.</p>')
+  return shell('Attendance', sections || '<p class="empty">No members match the attendance report criteria.</p>', year)
 }
 
-export const programReport = (points: ProgramPoint[]) => {
+export const programReport = (points: ProgramPoint[], year?: string) => {
   const programs = ['Bible Quiz', 'Bible Reference', 'Song Survey']
   const sections = programs.flatMap(program => ['Junior', 'Senior'].map(seniority => {
     const totals = new Map<string, { name: string; seniority: string; points: number }>()
@@ -86,8 +86,10 @@ export const programReport = (points: ProgramPoint[]) => {
     if (!rows.length) return ''
     return `<h2>${esc(program)} · ${esc(seniority)}</h2><table><thead><tr><th>Rank</th><th>Name</th><th>Seniority</th><th>Total points</th></tr></thead><tbody>${rows.map(row => `<tr><td>${ranked.findIndex(candidate => candidate.points === row.points) + 1}</td><td>${esc(row.name)}</td><td>${esc(row.seniority)}</td><td>${row.points}</td></tr>`).join('')}</tbody></table>`
   })).join('')
-  return shell('Programs', sections || '<p class="empty">No program points are available.</p>')
+  return shell('Programs', sections || '<p class="empty">No program points are available.</p>', year)
 }
+
+export const finalizePrintableReport = (html: string) => finalizeReportLayout(fixSignatureFooter(addGeneratedOn(html)))
 
 function ReportCard({ title, description, format, setFormat, download, message }: { title: string; description: string; format: string; setFormat: (value: string) => void; download: () => void; message: string }) {
   return <section className="soft-card admin-report-card mt-6"><div><h2 className="font-black">{title}</h2><p className="mt-1 text-sm text-slate-500">{description}</p></div><div className="mt-4 flex flex-wrap gap-2"><select aria-label={`${title} format`} className="field" value={format} onChange={event => setFormat(event.target.value)}><option value="pdf">PDF</option><option value="word">Word</option></select><button className="primary-btn" onClick={download}><Download size={17} /> Download</button></div>{message && <p className="mt-3 text-sm text-rose-700">{message}</p>}</section>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Languages, RefreshCw } from 'lucide-react'
-import { getAttendance, getGallery, getMembers, getProgramPoints, getWeeklyPrograms } from '../data/api'
+import { getAttendance, getGallery, getMembers, getProgramPoints, getWeeklyPrograms, getYearArchives } from '../data/api'
 import { downloadHtmlPdf } from '../data/pdf'
 import annualDocumentsArtwork from '../assets/admin-annual-documents.jpg'
 import type { AttendanceRecord, GalleryPhoto, Member, ProgramPoint, WeeklyProgram } from '../data/memberStore'
@@ -379,7 +379,7 @@ export default function AdminAnnualSpeeches() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
-  const load = async () => { setLoading(true); setError(''); try { const [members, attendance, points, gallery, weekly] = await Promise.all([getMembers(), getAttendance({ allYears: true }), getProgramPoints({ allYears: true }), getGallery(), getWeeklyPrograms(true)]); setData({ members, attendance, points, gallery, weekly }) } catch { setData(emptyData); setError('Could not load annual speech data. Check the connection and try again.') } finally { setLoading(false) } }
+  const load = async () => { setLoading(true); setError(''); try { const [members, attendance, points, gallery, weekly, archives] = await Promise.all([getMembers(), getAttendance({ allYears: true }), getProgramPoints({ allYears: true }), getGallery(), getWeeklyPrograms(true), getYearArchives().catch(() => [])]); const byId = <T extends { id: string }>(items: T[]) => [...new Map(items.map(item => [item.id, item])).values()]; setData({ members: byId([...members, ...archives.flatMap(item => item.payload.members || [])]), attendance: byId([...attendance, ...archives.flatMap(item => item.payload.attendance || [])]), points: byId([...points, ...archives.flatMap(item => item.payload.points || [])]), gallery, weekly: byId([...weekly, ...archives.flatMap(item => item.payload.weekly || [])]) }) } catch { setData(emptyData); setError('Could not load annual speech data. Check the connection and try again.') } finally { setLoading(false) } }
   useEffect(() => { void load() }, [])
   const snapshot = useMemo(() => yearlySnapshot(data, year), [data, year])
   useEffect(() => { if (!snapshot.hasData) { setWelcome(''); setThanks('') } else { setWelcome(createModernSpeech('welcome', language, year, snapshot)); setThanks(createModernSpeech('thanks', language, year, snapshot)) }; setStatus('') }, [language, year, snapshot])

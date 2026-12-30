@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, CalendarDays, Download, Image, RefreshCw, Users } from 'lucide-react'
-import { getAttendance, getGallery, getMembers, getProgramPoints, getWeeklyPrograms } from '../data/api'
+import { getAttendance, getGallery, getMembers, getProgramPoints, getWeeklyPrograms, getYearArchives } from '../data/api'
 import { downloadHtmlPdf } from '../data/pdf'
 import yearlyReportArtwork from '../assets/admin-yearly-report.jpg'
 import type { AttendanceRecord, GalleryPhoto, Member, ProgramPoint, WeeklyProgram } from '../data/memberStore'
@@ -25,7 +25,7 @@ export default function AdminYearlyReport() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
-  const load = async () => { setLoading(true); setError(''); try { const [m, a, p, g, w] = await Promise.all([getMembers(), getAttendance({ allYears: true }), getProgramPoints({ allYears: true }), getGallery(), getWeeklyPrograms(true)]); setMembers(m); setRecords(a); setPoints(p); setGallery(g); setWeekly(w) } catch { setError('Could not load the yearly report data. Please refresh and try again.') } finally { setLoading(false) } }
+  const load = async () => { setLoading(true); setError(''); try { const [m, a, p, g, w, archives] = await Promise.all([getMembers(), getAttendance({ allYears: true }), getProgramPoints({ allYears: true }), getGallery(), getWeeklyPrograms(true), getYearArchives().catch(() => [])]); const byId = <T extends { id: string }>(items: T[]) => [...new Map(items.map(item => [item.id, item])).values()]; setMembers(byId([...m, ...archives.flatMap(item => item.payload.members || [])])); setRecords(byId([...a, ...archives.flatMap(item => item.payload.attendance || [])])); setPoints(byId([...p, ...archives.flatMap(item => item.payload.points || [])])); setGallery(g); setWeekly(byId([...w, ...archives.flatMap(item => item.payload.weekly || [])])) } catch { setError('Could not load the yearly report data. Please refresh and try again.') } finally { setLoading(false) } }
   useEffect(() => { void load() }, [])
 
   const data = useMemo(() => {

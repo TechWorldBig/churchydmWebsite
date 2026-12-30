@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
-import { getAttendance, getMembers, getProgramPoints } from '../data/api'
+import { getAttendance, getMembers, getProgramPoints, getYearArchives } from '../data/api'
 import { getCertificateAwards, type CertificateAward } from '../data/certificates'
 import { downloadHtmlJpg, downloadHtmlPdf } from '../data/pdf'
 import type { AttendanceRecord, Member, ProgramPoint } from '../data/memberStore'
@@ -240,8 +240,11 @@ export default function AdminCertificates() {
   const refresh = async () => {
     setLoading(true); setError('')
     try {
-      const [savedMembers, savedRecords, savedPoints] = await Promise.all([getMembers(), getAttendance(), getProgramPoints()])
-      setMembers(savedMembers); setRecords(savedRecords); setPoints(savedPoints)
+      const [savedMembers, savedRecords, savedPoints, archives] = await Promise.all([getMembers(), getAttendance(), getProgramPoints(), getYearArchives().catch(() => [])])
+      const byId = <T extends { id: string }>(items: T[]) => [...new Map(items.map(item => [item.id, item])).values()]
+      setMembers(byId([...savedMembers, ...archives.flatMap(item => item.payload.members || [])]))
+      setRecords(byId([...savedRecords, ...archives.flatMap(item => item.payload.attendance || [])]))
+      setPoints(byId([...savedPoints, ...archives.flatMap(item => item.payload.points || [])]))
     } catch { setMembers([]); setRecords([]); setPoints([]); setSelectedId(''); setError('Could not load certificate data. Check the connection and try again.') }
     finally { setLoading(false) }
   }
