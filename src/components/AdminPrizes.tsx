@@ -109,6 +109,10 @@ function getRoleEntries(members: Member[], records: AttendanceRecord[], year: st
     }
   })
 
+  if (!entries.some(entry => entry.name.trim().toLocaleLowerCase() === 'pastor finny')) {
+    entries.unshift({ id: 'role-pastor-default', name: 'Pastor Finny', role: 'Pastor', seniority: '', isPastor: true, present: 0, totalMeetings: 0, percentage: null })
+  }
+
   const groupOrder = (entry: RolePrizeEntry) => {
     if (entry.isPastor) return 0
     const group = entry.seniority.trim().toLowerCase()

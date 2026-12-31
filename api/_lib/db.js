@@ -180,14 +180,12 @@ export async function ensureSchema() {
     // This keeps year-scoped active tables current-year-only and prevents FK
     // cascades from losing attendance/points when old members are retired.
     // Gallery photos are intentionally permanent public content. Restore any
-    // photos captured by an earlier archive version, then remove that obsolete
-    // copy from the annual payload.
+    // photos captured by an earlier archive version while retaining the snapshot.
     await sql`INSERT INTO gallery_photos (id,photo,date,description)
       SELECT photo.id,photo.photo,photo.date,photo.description
       FROM yeararchive archive
       CROSS JOIN LATERAL jsonb_to_recordset(COALESCE(archive.payload->'gallery','[]'::jsonb)) AS photo(id TEXT,photo TEXT,date TEXT,description TEXT)
       ON CONFLICT (id) DO NOTHING`
-    await sql`UPDATE yeararchive SET payload=payload-'gallery' WHERE payload ? 'gallery'`
     const previousYears = await sql`SELECT DISTINCT year FROM (
       SELECT active_year AS year FROM members WHERE active_year <> ${activeYear}
       UNION SELECT LEFT(date, 4) FROM attendance WHERE LEFT(date, 4) <> ${activeYear}
@@ -225,7 +223,8 @@ export async function ensureSchema() {
         sql`SELECT value FROM system_metadata WHERE key='attendance_last_updated'`,
       ])
       const lastUpdated = attendanceUpdated[0]?.value
-      const attendanceLastUpdated = typeof lastUpdated === 'string' && lastUpdated.startsWith(year) ? lastUpdated : null
+      const updatedDate = typeof lastUpdated === 'string' ? new Date(lastUpdated) : null
+      const attendanceLastUpdated = updatedDate && Number.isFinite(updatedDate.getTime()) && new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(updatedDate) === year ? lastUpdated : null
       const payload = JSON.stringify({ year, members, attendance, points, weekly, prizes, attendanceLastUpdated, certificates: { source: 'attendance-and-program-points' }, cakeCover: { year } })
       await sql`INSERT INTO yeararchive (year,payload) VALUES (${year},${payload}::jsonb)`
       await sql`DELETE FROM attendance WHERE LEFT(date,4)=${year}`

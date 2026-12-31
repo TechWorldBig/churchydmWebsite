@@ -30,7 +30,7 @@ export default function Attendance() {
   const yearBounds = { min: `${selectedYear}-01-01`, max: `${selectedYear}-12-31` }
   const [summary, setSummary] = useState<PublicAttendanceSummary>({ activeMembers: 0, meetingsThisMonth: 0, meetingsThisYear: 0, yearlyPercentage: 0, months: {} })
   const [searchResults, setSearchResults] = useState<PublicAttendanceSearch['results']>([])
-  const [lastUpdatedValue, setLastUpdatedValue] = useState<string | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<{ year: string; value: string | null } | null>(null)
   const [memberSearch, setMemberSearch] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -41,7 +41,7 @@ export default function Attendance() {
     void Promise.all([getPublicAttendanceSummary(selectedYear), getLastUpdated(selectedYear)])
       .then(([attendanceSummary, updated]) => {
         setSummary(attendanceSummary)
-        setLastUpdatedValue(updated.value)
+        setLastUpdated({ year: selectedYear, value: updated.value })
       })
       .catch(() => setSummary({ activeMembers: 0, meetingsThisMonth: 0, meetingsThisYear: 0, yearlyPercentage: 0, months: {} }))
   }, [currentYear, selectedYear])
@@ -57,7 +57,7 @@ export default function Attendance() {
     ['Meetings this month', String(summary.meetingsThisMonth), calendarMonthArt],
     ['Meetings this year', String(summary.meetingsThisYear), calendarYearArt],
     ['Yearly attendance', `${summary.yearlyPercentage}%`, yearlyChartArt],
-    ['Attendance updated', lastUpdatedValue ? formatDateTime(lastUpdatedValue) : 'Not updated yet', timeUpdatedArt],
+    ['Attendance updated', lastUpdated?.year === selectedYear && lastUpdated.value ? formatDateTime(lastUpdated.value) : 'Not updated yet', timeUpdatedArt],
   ]
 
   const searchedMembers = useMemo(() => {

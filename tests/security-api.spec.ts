@@ -10,9 +10,17 @@ import gallery from '../api/gallery'
 import programPoints from '../api/program-points'
 import weeklyPrograms, { currentIndiaYearDate, validWeeklyProgramDate } from '../api/weekly-programs'
 import { validAnnualProgram } from '../api/year-archive'
+import { updatedForYear } from '../api/updated'
 import { clientIp, endpointRateLimited, hashClientIp, isJsonContentType, sameOriginMutation, sameSecret, sessionCookie, sessionToken } from '../api/_lib/security'
 import { parseImageData, readMutation } from '../api/_lib/validation'
 import { adminGalleryPhotoDto, adminMemberDto, publicGalleryPhotoDto, publicMemberDto, publicProgramPointDto, publicWeeklyProgramDto } from '../api/_lib/dto'
+
+test('attendance update timestamps only appear in their India calendar year', () => {
+  const value = '2026-12-31T19:00:00.000Z'
+  expect(updatedForYear(value, '2027')).toBe(value)
+  expect(updatedForYear(value, '2026')).toBeNull()
+  expect(updatedForYear('invalid', '2027')).toBeNull()
+})
 
 function request(method = 'POST', body: unknown = {}) {
   const result = { status: 200, body: null as any, headers: {} as Record<string, string> }

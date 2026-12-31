@@ -10,7 +10,6 @@ const optionalText = (value: unknown, max: number) => typeof value === 'string' 
 const validDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 const indiaYear = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric' }).format(new Date())
 const currentYearDate = (value: unknown) => validDate(value) && (value as string).slice(0, 4) === indiaYear()
-const blobUrl = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//iu
 const imageExtensions = { png: 'png', jpeg: 'jpg', webp: 'webp', gif: 'gif' } as const
 
 export const validPrize = (value: any): boolean => validText(value?.id, 100) && validText(value?.memberId, 100) && validText(value?.memberName, 120) && validText(value?.category, 80) && validText(value?.prizeName, 160) && optionalText(value?.place, 80) && currentYearDate(value?.date) && optionalText(value?.note, 500)
@@ -30,12 +29,7 @@ export default async function handler(req: any, res: any) {
       const sql = getSql()
       const audienceSheetId = typeof req.body?.audienceSheetId === 'string' ? req.body.audienceSheetId.trim() : ''
       if (audienceSheetId) {
-        if (!validText(audienceSheetId, 100)) return res.status(400).json({ error: 'Invalid archived sheet ID.' })
-        const deleted = await sql`DELETE FROM audience_participant_sheets WHERE id=${audienceSheetId} RETURNING image_url AS "imageUrl",program_name AS "programName",year`
-        if (!deleted[0]) return res.status(404).json({ error: 'Archived sheet not found.' })
-        if (blobUrl.test(deleted[0].imageUrl)) { try { await del(deleted[0].imageUrl) } catch { console.error('Participant sheet Blob cleanup failed') } }
-        await writeAuditLog(req, { action: 'delete', entity: 'audience_participant_sheet', entityId: audienceSheetId, summary: `${deleted[0].year} · ${deleted[0].programName}` })
-        return res.status(200).json({ ok: true })
+        return res.status(403).json({ error: 'Archived participant sheets cannot be deleted.' })
       }
       const prizeId = typeof req.body?.prizeId === 'string' ? req.body.prizeId.trim() : ''
       if (prizeId) {
@@ -45,12 +39,7 @@ export default async function handler(req: any, res: any) {
         await writeAuditLog(req, { action: 'delete', entity: 'prize', entityId: prizeId, summary: `${deleted[0].memberName} · ${deleted[0].prizeName}` })
         return res.status(200).json({ ok: true })
       }
-      const id = typeof req.body?.id === 'string' ? req.body.id.trim() : ''
-      if (!validText(id, 100)) return res.status(400).json({ error: 'Invalid annual program ID.' })
-      const deleted = await sql`DELETE FROM annual_programs WHERE id=${id} RETURNING year, program_date AS "date"`
-      if (!deleted[0]) return res.status(404).json({ error: 'Archived annual program not found.' })
-      await writeAuditLog(req, { action: 'delete', entity: 'annual_program', entityId: id, summary: `${deleted[0].year} · ${deleted[0].date}` })
-      return res.status(200).json({ ok: true })
+      return res.status(403).json({ error: 'Archived annual programs cannot be deleted.' })
     }
     if (req.method === 'POST' || req.method === 'PUT') {
       if (!await authorizeMutation(req, res)) return
