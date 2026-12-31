@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode, useEffect, useState } from 'react'
-import { Camera, Menu, Play, X } from 'lucide-react'
+import { Camera, Menu, Pause, Play, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { getLastUpdated } from '../data/api'
@@ -18,6 +18,7 @@ const ChurchAssistant = lazy(() => import('./ChurchAssistant'))
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const [versePaused, setVersePaused] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => { setOpen(false); window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
   useEffect(() => {
@@ -62,37 +63,33 @@ export default function Layout({ children }: { children: ReactNode }) {
             </span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 xl:flex">
             {links.map(([label, to]) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
-                className={({ isActive }) => `rounded-full px-3 py-1.5 text-xs font-semibold transition ${isActive ? 'bg-white text-[#071f19]' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}
+                className={({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-white text-[#071f19]' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}
               >
                 {label}
               </NavLink>
             ))}
           </nav>
 
-          <button className="menu-toggle shrink-0 rounded-xl p-2 lg:hidden" aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen((v) => !v)}>
+          <button className="menu-toggle shrink-0 rounded-xl p-2 xl:hidden" aria-controls="mobile-navigation" aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'} onClick={() => setOpen((v) => !v)}>
             {open ? <X /> : <Menu />}
           </button>
         </div>
-        <div className="verse-ticker" role="marquee" aria-label="வாலவயதின் குமாரர் பலவான் கையிலுள்ள அம்புகளுக்கு ஒப்பாயிருக்கிறார்கள். சங்கீதம் 127:5">
-          <div className="verse-ticker-track" aria-hidden="true">
-            <span>வாலவயதின் குமாரர் பலவான் கையிலுள்ள அம்புகளுக்கு ஒப்பாயிருக்கிறார்கள். <b>சங்கீதம் 127:5</b></span>
-          </div>
-        </div>
-        <div className="verse-ticker verse-ticker-updated" role="marquee" aria-label="Psalm 127:5 in English, Tamil, and Malayalam">
-          <div className="verse-ticker-track" aria-hidden="true">
+        <div className="verse-ticker verse-ticker-updated" data-paused={versePaused}>
+          <div className="verse-ticker-viewport" role="region" aria-label="Psalm 127:5 in English, Tamil, and Malayalam" tabIndex={0}><div className="verse-ticker-track">
             <span>Happy is the man that hath his quiver full of them: they shall not be ashamed, but they shall speak with the enemies in the gate. <b>Psalm 127:5</b> &nbsp;|&nbsp; வாலவயதின் குமாரர் பலவான் கையிலுள்ள அம்புகளுக்கு ஒப்பாயிருக்கிறார்கள். <b>சங்கீதம் 127:5</b> &nbsp;|&nbsp; ആവനാഴி നിറഞ്ഞിരിക്കുന്ന മനുഷ്യൻ ഭാഗ്യവാൻ. പടിവാതിൽക്കൽവെച്ചു ശത്രുക്കളോടു തർക്കിക്കുമ്പോൾ അവർ ലജ്ജിച്ചുപോകയില്ല. <b>സങ്കീർത്തനങ്ങൾ 127:5</b></span>
             <span aria-hidden="true">Happy is the man that hath his quiver full of them: they shall not be ashamed, but they shall speak with the enemies in the gate. <b>Psalm 127:5</b> &nbsp;|&nbsp; வாலவயதின் குமாரர் பலவான் கையிலுள்ள அம்புகளுக்கு ஒப்பாயிருக்கிறார்கள். <b>சங்கீதம் 127:5</b> &nbsp;|&nbsp; ആവനാഴി നിറഞ്ഞിരിക്കുന്ന മനുഷ്യൻ ഭാഗ്യവാൻ. പടിവാതിൽക്കൽവെച്ചു ശത്രുക്കളോടു തർക്കിക്കുമ്പോൾ അവർ ലജ്ജിച്ചുപോകയില്ല. <b>സങ്കീർത്തനങ്ങൾ 127:5</b></span>
-          </div>
+          </div></div>
+          <button type="button" className="verse-ticker-toggle" aria-label={versePaused ? 'Play Bible verse scrolling' : 'Pause Bible verse scrolling'} onClick={() => setVersePaused(current => !current)}>{versePaused ? <Play size={16} /> : <Pause size={16} />}</button>
         </div>
         <AnimatePresence>
           {open && (
-            <motion.nav aria-label="Mobile navigation" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mobile-nav overflow-hidden border-t border-white/10 bg-[#071f19] px-4 shadow-2xl lg:hidden">
+            <motion.nav id="mobile-navigation" aria-label="Mobile navigation" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mobile-nav overflow-hidden border-t border-white/10 bg-[#071f19] px-4 shadow-2xl xl:hidden">
               <div className="grid gap-1 py-4">
                 {links.map(([label, to]) => (
                   <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)} className={({ isActive }) => `rounded-xl px-4 py-3 font-semibold ${isActive ? 'bg-white text-[#071f19]' : 'text-white/70'}`}>

@@ -53,16 +53,19 @@ input[type='date']:active { transform: perspective(20rem) translateY(.18rem) rot
 }
 
 .site-header { box-shadow: 0 10px 35px rgba(4, 21, 17, .14); background-image: linear-gradient(105deg, rgba(7,31,25,.98), rgba(7,31,25,.9) 60%, rgba(16,61,47,.94)); }
-.site-header { --mobile-header-height: 5.75rem; }
+.site-header { --mobile-header-height: 6.75rem; }
 .site-header nav a { position: relative; }
 .site-header nav a:not([aria-current="page"])::after { position: absolute; left: 1rem; right: 1rem; bottom: .3rem; height: 2px; transform: scaleX(0); transform-origin: center; background: var(--gold); content: ""; transition: transform .25s ease; }
 .site-header nav a:not([aria-current="page"]):hover::after { transform: scaleX(1); }
-.verse-ticker { display: flex; height: 2rem; align-items: center; overflow: hidden; border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(227,188,98,.18); background: rgba(4,21,17,.64); color: rgba(255,255,255,.9); white-space: nowrap; }
-.site-header > .verse-ticker:not(.verse-ticker-updated) { display: none; }
-.verse-ticker-track { display: inline-flex; width: max-content; padding-left: 100%; line-height: 1; animation: verse-ticker-scroll 48s linear infinite; }
+.verse-ticker { display: flex; min-height: 44px; align-items: center; border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(227,188,98,.18); background: rgba(4,21,17,.64); color: rgba(255,255,255,.9); white-space: nowrap; }
+.verse-ticker-viewport { min-width: 0; flex: 1; overflow: hidden; }
+.verse-ticker-track { display: inline-flex; width: max-content; line-height: 1; animation: verse-ticker-scroll 70s linear infinite; }
+.verse-ticker[data-paused="true"] .verse-ticker-track, .verse-ticker-viewport:focus .verse-ticker-track { animation-play-state: paused; }
+.verse-ticker-toggle { display: grid; flex: 0 0 44px; place-items: center; align-self: stretch; border-left: 1px solid rgba(255,255,255,.2); color: var(--gold); background: var(--forest-deep); }
+.verse-ticker-toggle:hover { background: var(--forest); }
 .verse-ticker-track span { display: block; flex: 0 0 auto; padding: .32rem 3rem .32rem 1.5rem; font-family: "Noto Sans Tamil", "Latha", system-ui, sans-serif; font-size: .8rem; letter-spacing: .015em; }
 .verse-ticker-track b { margin-left: .65rem; color: var(--gold); font-weight: 800; }
-@keyframes verse-ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes verse-ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .page-hero { isolation: isolate; background-image: radial-gradient(circle at 82% 25%, rgba(227,188,98,.12), transparent 18rem), linear-gradient(120deg, #041511, #071f19 55%, #0c3428); }
 .page-hero::before { position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 42px 42px; content: ""; mask-image: linear-gradient(to bottom, black, transparent); }
 .page-hero h1 { text-wrap: balance; }
@@ -351,15 +354,13 @@ main > section + section .soft-card.overflow-hidden.p-0 > div.h-52 img { height:
 }
 
 @media (max-width: 1279px) and (min-width: 1024px) {
-  .site-header nav { gap: 0; }
-  .site-header nav a { padding-left: .65rem; padding-right: .65rem; font-size: .78rem; }
-  .site-header > div { padding-left: 1rem; padding-right: 1rem; }
+  .site-header > div:first-child { padding-left: 1rem; padding-right: 1rem; }
 }
 
 @media (max-width: 639px) {
   main > .page-hero:first-child { padding-top: 8rem !important; }
   main > section:first-child:not(.page-hero) { padding-top: 7rem; }
-  .site-header > div { min-height: 4rem; height: 4rem; }
+  .site-header > div:first-child { min-height: 4rem; height: 4rem; }
   .site-header .menu-toggle { min-height: 2.75rem; min-width: 2.75rem; }
   .mobile-nav { max-height: calc(100svh - 4rem); overflow-y: auto; }
   .mobile-nav a { min-height: 3rem; display: flex; align-items: center; }
@@ -459,13 +460,12 @@ main > section + section .soft-card.overflow-hidden.p-0 > div.h-52 img { height:
   .site-header .group { gap: .65rem; }
   .site-header .group > span:first-child { height: 2.75rem; width: 2.75rem; border-radius: .9rem; }
   .site-header .group > span:last-child > span:first-child { font-size: clamp(.68rem, 3.4vw, .85rem); letter-spacing: .04em; }
-  .verse-ticker { height: 1.75rem; }
   .verse-ticker-track span { padding: .25rem 2rem .25rem 1rem; font-size: .7rem; }
   .page-hero { padding-top: calc(var(--mobile-header-height) + 1.5rem); padding-bottom: 2rem; }
   .page-hero .relative { padding-left: 1rem; padding-right: 1rem; }
   .page-hero h1 { font-size: clamp(2rem, 11vw, 2.75rem); }
   .page-hero p { margin-top: .75rem; font-size: .875rem; line-height: 1.55; }
-  .home-hero-content h1 { max-width: 19rem; font-size: clamp(2.5rem, 15vw, 4rem); }
+  .home-hero-content h1 { max-width: 100%; font-size: clamp(2.1rem, 10vw, 2.75rem); }
   .home-hero-content > p { max-width: 21rem; }
   .home-cta > div { gap: 1.5rem; }
   .home-cta > div > div:first-child, .home-cta iframe { min-height: 13rem; }
@@ -520,6 +520,8 @@ main > section + section .soft-card.overflow-hidden.p-0 > div.h-52 img { height:
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .verse-ticker-track { animation: none !important; }
+  .verse-ticker-viewport { overflow-x: auto; }
+  .verse-ticker-toggle { display: none; }
 }
 
 /* Responsive interaction and accessibility baseline. */
@@ -530,7 +532,7 @@ input, select, textarea { min-width: 0; }
 .skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 100; padding: .75rem 1rem; background: #fff; color: #071f19; border-radius: .5rem; transform: translateY(-200%); }
 .skip-link:focus { transform: translateY(0); }
 #main-content { scroll-margin-top: 5rem; }
-.mobile-nav { max-height: calc(100dvh - 4rem); overflow-y: auto; }
+.mobile-nav { max-height: calc(100dvh - var(--mobile-header-height)); overflow-y: auto; }
 .church-assistant-panel { min-height: 0; }
 @media (max-width: 1023px) {
   input, select, textarea, .field { font-size: 16px; }
