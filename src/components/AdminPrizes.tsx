@@ -109,19 +109,6 @@ function getRoleEntries(members: Member[], records: AttendanceRecord[], year: st
     }
   })
 
-  if (!entries.some(entry => entry.isPastor)) {
-    entries.unshift({
-      id: 'role-pastor-default',
-      name: 'Pastor Finny',
-      role: 'Pastor',
-      seniority: '',
-      isPastor: true,
-      present: 0,
-      totalMeetings: 0,
-      percentage: null,
-    })
-  }
-
   const groupOrder = (entry: RolePrizeEntry) => {
     if (entry.isPastor) return 0
     const group = entry.seniority.trim().toLowerCase()
@@ -600,7 +587,7 @@ export default function AdminPrizes() {
     try {
       const [savedMembers, savedRecords, savedPoints, archives] = await Promise.all([getMembers(), getAttendance(), getProgramPoints(), getYearArchives().catch(() => [])])
       const byId = <T extends { id: string }>(items: T[]) => [...new Map(items.map(item => [item.id, item])).values()]
-      setMembers(byId([...savedMembers, ...archives.flatMap(item => item.payload.members || [])]))
+      setMembers([...savedMembers, ...archives.flatMap(item => (item.payload.members || []).map(member => ({ ...member, activeYear: item.year })))])
       setRecords(byId([...savedRecords, ...archives.flatMap(item => item.payload.attendance || [])]))
       setPoints(byId([...savedPoints, ...archives.flatMap(item => item.payload.points || [])]))
     } catch {
@@ -613,11 +600,12 @@ export default function AdminPrizes() {
   useEffect(() => { void load() }, [])
 
   const years = useMemo(
-    () => [...new Set([year, currentYear, ...records.map(row => row.date.slice(0, 4)), ...points.map(row => row.date.slice(0, 4))])].filter(value => /^\d{4}$/u.test(value)).sort((a, b) => b.localeCompare(a)),
-    [currentYear, points, records, year],
+    () => [...new Set([year, currentYear, ...members.map(member => member.activeYear || ''), ...records.map(row => row.date.slice(0, 4)), ...points.map(row => row.date.slice(0, 4))])].filter(value => /^\d{4}$/u.test(value)).sort((a, b) => b.localeCompare(a)),
+    [currentYear, members, points, records, year],
   )
 
-  const allRoleEntries = useMemo(() => getRoleEntries(members, records, year), [members, records, year])
+  const yearMembers = useMemo(() => members.filter(member => member.activeYear === year), [members, year])
+  const allRoleEntries = useMemo(() => getRoleEntries(yearMembers, records, year), [yearMembers, records, year])
   const roleEntries = useMemo(
     () => allRoleEntries.filter(entry => entry.isPastor || entry.percentage === null || entry.percentage >= MIN_ACTIVE_ATTENDANCE_PCT),
     [allRoleEntries],
@@ -628,9 +616,9 @@ export default function AdminPrizes() {
       .sort((a, b) => (b.percentage ?? 0) - (a.percentage ?? 0) || a.name.localeCompare(b.name)),
     [allRoleEntries],
   )
-  const { totalMeetings, winners: attendanceWinners } = useMemo(() => getAttendanceWinners(members, records, year), [members, records, year])
-  const programWinners = useMemo(() => getProgramWinners(members, records, points, year), [members, records, points, year])
-  const childrenEntries = useMemo(() => getChildrenEntries(members), [members])
+  const { totalMeetings, winners: attendanceWinners } = useMemo(() => getAttendanceWinners(yearMembers, records, year), [yearMembers, records, year])
+  const programWinners = useMemo(() => getProgramWinners(yearMembers, records, points, year), [yearMembers, records, points, year])
+  const childrenEntries = useMemo(() => getChildrenEntries(yearMembers), [yearMembers])
   const totalPrizes = roleEntries.length + belowThresholdEntries.length + attendanceWinners.length + PROGRAMS.reduce((sum, name) => sum + programWinners[name].length, 0) + childrenEntries.length
 
   const handleDownloadPdf = async () => {
